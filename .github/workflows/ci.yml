@@ -1,5 +1,5 @@
-# ci: build + unit tests for the TypeScript services this fork patches (the meeting bot and the
-# mixed-pipeline module it depends on). No images, no deploys, no secrets: quorum-images.yml owns
+# ci: build + unit tests for the TypeScript services this fork patches (the meeting bot, and the
+# mixed-pipeline, gmeet-pipeline and teams-capture modules it depends on). No images, no deploys, no secrets: quorum-images.yml owns
 # publishing. The required status check is the job name below ("bot build and test").
 name: ci
 
@@ -22,6 +22,8 @@ env:
   # Packages this fork modifies, as pnpm filters. "..." also selects their workspace dependencies.
   BOT_FILTER: "@vexa/bot..."
   MIXED_PIPELINE_FILTER: "@vexa/mixed-pipeline"
+  GMEET_PIPELINE_FILTER: "@vexa/gmeet-pipeline"
+  TEAMS_CAPTURE_FILTER: "@vexa/teams-capture"
   BOT_PACKAGE: "@vexa/bot"
   # Browser-side capture packages the bot bundles via build-browser-utils.mjs but does not list as
   # dependencies; the bot Dockerfile builds them first, so we do too.
@@ -63,3 +65,13 @@ jobs:
       - name: Test bot
         if: ${{ !cancelled() }}
         run: pnpm --filter "$BOT_PACKAGE" run test
+
+      # Built above: gmeet-pipeline through the bot's workspace dependencies, teams-capture through
+      # CAPTURE_PACKAGES. gmeet-pipeline's suite holds the log-redaction regression test (vexa#24).
+      - name: Test gmeet-pipeline
+        if: ${{ !cancelled() }}
+        run: pnpm --filter "$GMEET_PIPELINE_FILTER" run test
+
+      - name: Test teams-capture
+        if: ${{ !cancelled() }}
+        run: pnpm --filter "$TEAMS_CAPTURE_FILTER" run test
