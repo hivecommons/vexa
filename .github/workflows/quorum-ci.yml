@@ -1,4 +1,4 @@
-# ci: build + unit tests for the TypeScript services this fork patches (the meeting bot, and the
+# quorum-ci (workflow name: ci): build + unit tests for the TypeScript services this fork patches (the meeting bot, and the
 # mixed-pipeline, gmeet-pipeline and teams-capture modules it depends on). No images, no deploys, no secrets: quorum-images.yml owns
 # publishing. The required status check is the job name below ("bot build and test").
 name: ci
@@ -36,6 +36,17 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      # The daily upstream sync disables every workflow whose file is not quorum-* (see
+      # .github/quorum/disable-upstream-workflows.sh), so a workflow of ours with another name
+      # would silently stop running. Fail here instead.
+      - name: Every workflow file is named quorum-*
+        run: |
+          bad="$(find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) ! -name 'quorum-*' -print)"
+          if [ -n "$bad" ]; then
+            echo "::error ::these workflow files would be disabled by the upstream sync; rename them to quorum-*: $bad"
+            exit 1
+          fi
 
       - uses: pnpm/action-setup@v4
         with:

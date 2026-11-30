@@ -29,6 +29,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `workflows/quorum-images.yml` | Builds multi-arch (amd64 + arm64) images to `ghcr.io/hivecommons/` |
 | `quorum/images.json` | The image catalog: build context and Dockerfile per image |
 | `workflows/quorum-upstream-sync.yml` | Daily merge of upstream `main`, release mirroring, workflow disabling |
+| `workflows/quorum-ci.yml` | Build and unit tests for the TypeScript packages this fork patches; job `bot build and test` is the required check |
 | `quorum/plan.sh` | Resolves the source (release or main), image set, and image tags for a build |
 | `quorum/prepare-source.sh` | Materialises "upstream tag + our patches" into a build directory |
 | `quorum/transcription-cpu.overlay.Dockerfile` | Appended to upstream `Dockerfile.cpu`: bakes the Whisper model |
