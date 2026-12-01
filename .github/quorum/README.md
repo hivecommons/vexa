@@ -36,6 +36,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `quorum/upstream-sync.sh` | The merge logic used by the sync workflow |
 | `quorum/keep-our-workflows.sh` | Resets `.github/workflows/` to our main during a sync merge |
 | `quorum/disable-upstream-workflows.sh` | Safety net: disables every registered workflow whose file is not `quorum-*` |
+| `quorum/RUNBOOK.md` | What to do when the sync conflicts or fails, an image build fails, or a deployed image must be backed out |
 
 ## Two sources
 
