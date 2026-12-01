@@ -1,0 +1,112 @@
+# Runbook: fork sync, image builds and backing out a bad image
+
+Use this when the hivecommons fork stops tracking upstream, a `quorum-images` build fails, or an
+image built here misbehaves on a deployment. How the tooling works is in [README.md](README.md);
+this page is what to do when it goes wrong.
+
+Nothing here upgrades or rolls back a cluster by itself. Deployments pin an exact tag and digest
+in their own repository (for hive-oke: `deploy/hive-oke/values.yaml` and
+`deploy/hive-oke/transcription.yaml` in hivecommons/quorum), so a deployment only changes when
+that pin changes.
+
+## Is the fork healthy?
+
+```bash
+gh run list --repo hivecommons/vexa --workflow quorum-upstream-sync.yml --limit 5
+gh run list --repo hivecommons/vexa --workflow quorum-images.yml --limit 5
+gh pr list  --repo hivecommons/vexa --state open --search '"Upstream sync conflict" in:title'
+```
+
+- The sync runs daily at 05:23 UTC. Its step summary shows `result:` (`up-to-date`, `merged` or
+  `conflict`) and how many upstream commits were pulled.
+- **A conflict does not fail the run.** It leaves a `::warning` annotation and a green run; the
+  signal is an open "Upstream sync conflict" PR. Check for that PR, not only the run colour.
+- While a conflict stays open, every daily run pushes a new `sync/upstream-<date>` branch, closes
+  the previous conflict PR as superseded and opens a new one. A string of closed conflict PRs
+  means the fork has stopped taking upstream changes for that many days.
+
+## Upstream sync conflict
+
+1. Open the newest "Upstream sync conflict" PR. Its body lists the conflicting files and the
+   branch, which is upstream `main` plus one commit that keeps our `.github/workflows/`.
+2. Resolve on that branch:
+   ```bash
+   git fetch origin
+   git checkout sync/upstream-<date>
+   git merge origin/main        # resolve the listed files
+   git commit -s
+   git push origin sync/upstream-<date>
+   ```
+   Keep our version of any file under `.github/`. The fork does not take upstream workflow
+   files, and a push that changes `.github/workflows/` is refused for `GITHUB_TOKEN` and for
+   tokens without the workflows permission.
+3. Merge the PR **with a merge commit**. Never squash or rebase: a squash drops the upstream
+   commits from our history, so the next sync sees them as unmerged again, and release builds
+   (which diff against the merge-base with upstream `main`) treat upstream changes as our patches.
+4. If you resolve after the next 05:23 UTC run, that run will have closed your PR and opened a new
+   one on a new branch. Push your resolution to the new branch, or dispatch the sync right after
+   your merge to confirm it reports `up-to-date`:
+   ```bash
+   gh workflow run quorum-upstream-sync.yml --repo hivecommons/vexa --ref main
+   ```
+
+## Sync run failed (red)
+
+| Failing step / message | Cause | What to do |
+| --- | --- | --- |
+| `git merge did not start` | The merge aborted before creating `MERGE_HEAD` (unrelated histories, dirty tree) | Read the merge output above it in the log. Do not force-push `main`. |
+| `<ref> changes workflow files vs <ref>` | The reset of `.github/workflows/` did not hold, so the push would touch workflow files | A bug in `keep-our-workflows.sh`; nothing was pushed. Fix the script, then dispatch the sync. |
+| Push to `main` rejected | `main` moved during the run, or a rule on `main` now blocks `github-actions[bot]` | Dispatch the sync again. If it repeats, read the rejection text in the log. |
+| `could not disable workflow` (warning) | An upstream workflow got registered and could not be disabled | Disable it by hand: `gh workflow disable <id> --repo hivecommons/vexa`. |
+| "Build images for a new upstream release" fails | `gh api .../releases/latest` failed, or the dispatch was refused | Usually transient. Dispatch the sync again; it re-checks whether the release image exists. |
+
+## `quorum-images` build failed
+
+A failed build publishes no manifest list, so no deployment can pick up a half-built image. The
+per-arch digests it may have pushed are untagged and unused.
+
+| Message | Cause | What to do |
+| --- | --- | --- |
+| `hivecommons patches do not apply cleanly onto <tag>` | `source: release` and our patches, made against upstream `main`, do not apply to the older release tag | Build from the fork instead: `gh workflow run quorum-images.yml --repo hivecommons/vexa --ref main -f source=main -f ref=main` |
+| `'<tag>' is not an upstream release tag` / `is not a branch name or SHA` / `is neither a branch of this fork nor a known commit` | A typo in the dispatch input | Dispatch again with a correct `ref`. |
+| `too many revisions for <tag>` | 200 patch sets already published for that upstream tag | Build with `source: main`, or move to a newer upstream tag. |
+| `missing digest` or `missing digest for <img>` | One image x arch job did not record its push | Re-run the failed jobs. |
+| `<img> manifest lacks a platform` | The manifest list is missing amd64 or arm64; hive-oke nodes are all arm64 | Re-run the failed jobs. Never pin an image without both platforms. |
+| `... is already published for every image; skipping` (notice, run green) | That commit or patch set was built before | Nothing to do. Dispatch with `-f force=true` only to rebuild on purpose. |
+
+Confirm a build before pinning it:
+
+```bash
+docker buildx imagetools inspect ghcr.io/hivecommons/vexa-bot:main-<short sha>-quorum
+```
+
+The run's step summary and `digests` artifact list every image's index digest; pin those.
+
+## A bad image is running on a deployment
+
+Pinned tags (`main-<short sha>-quorum`, `<tag>-quorum.N`) are never moved and nothing in this
+tooling deletes images, so the last good build is still in the registry under the tag and digest
+the deployment pinned before.
+
+1. **Find the last good pin.** In the deploying repository, the previous pin-bump commit holds
+   it. For hive-oke:
+   ```bash
+   git -C <quorum checkout> log -p -- deploy/hive-oke/values.yaml deploy/hive-oke/transcription.yaml
+   ```
+2. **Check for a schema or chart step.** If the bad bump crossed a chart minor version or ran an
+   admin-api migration, follow the Rollback section of `docs/docs/upgrade-from-0-12.mdx` and of
+   the matching `core/identity/services/admin-api/src/admin_api/schema/MIGRATION-*.md` first. A
+   plain image revert does not undo a schema change.
+3. **Revert the pin bump** in the deploying repository (a revert PR restores `quorum.vexaCommit`
+   and every tag and digest together), then apply it with a chart checked out at that same
+   commit. For hive-oke, from `deploy/hive-oke/` in hivecommons/quorum:
+   ```bash
+   git -C /tmp/hivecommons-vexa checkout <previous vexaCommit>
+   KUBE_CONTEXT=hive-oke VEXA_CHART=/tmp/hivecommons-vexa/deploy/helm/charts/vexa ./install.sh
+   KUBE_CONTEXT=hive-oke ./smoke.sh
+   ```
+4. **Fix forward here.** Revert or fix the change on `main`. The push builds a new
+   `main-<short sha>-quorum` set, which the deployment can pin once it passes its smoke test.
+
+Never pin the moving `main-quorum` tag, and never re-push an existing `main-<short sha>-quorum`
+or `<tag>-quorum.N` tag to point at different bytes: deployments trust tag and digest together.
