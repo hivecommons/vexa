@@ -28,7 +28,14 @@ const guard = setTimeout(() => { console.error('❌ stt-overload: timed out afte
 guard.unref();
 const SR = 16000;
 const NUM = 4800;                                           // 0.3 s per counted number
-const pcmFor = (k: number) => new Float32Array(NUM).fill((k + 10) / 1000);
+// Each number's level is its id plus this offset, in thousandths. The offset keeps every number
+// clearly above the lane's speech bar (4x the speaker's noise floor, which starts at 0.003, so
+// 0.012): with an offset of 10 the first numbers of channel 0 sat at 0.011 and 0.012 and counted as
+// room noise. Whenever the loop stalled a little (a loaded CI runner), the lane's windows were
+// skipped as silent until the 4 s hard cap cut the quietest frame, number 1, and discarded it as
+// no-speech. That is the lane doing what it is built to do with quiet audio, not an overload loss.
+const LEVEL_OFFSET = 60;
+const pcmFor = (k: number) => new Float32Array(NUM).fill((k + LEVEL_OFFSET) / 1000);
 const decode = (pcm: Float32Array): TranscriptionResult => {
   const nums: { k: number; start: number; end: number }[] = [];
   let i = 0;
@@ -37,7 +44,7 @@ const decode = (pcm: Float32Array): TranscriptionResult => {
     if (v === 0) { i++; continue; }
     const s = i;
     while (i < pcm.length && Math.round(pcm[i] * 1000) === v) i++;
-    nums.push({ k: v - 10, start: s / SR, end: i / SR });
+    nums.push({ k: v - LEVEL_OFFSET, start: s / SR, end: i / SR });
   }
   const say = (k: number) => `alpha${k} bravo${k * 7} charlie${k * 13}`;
   return {
