@@ -30,6 +30,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `quorum/images.json` | The image catalog: build context and Dockerfile per image |
 | `workflows/quorum-upstream-sync.yml` | Daily merge of upstream `main`, release mirroring, workflow disabling |
 | `workflows/quorum-ci.yml` | Build and unit tests for the TypeScript packages this fork patches; job `bot build and test` is the required check |
+| `workflows/quorum-osv-scan.yml` | OSV-Scanner over every lockfile, on pull requests, pushes to `main`, weekly (Monday 06:17 UTC) and dispatch; fails on any advisory not listed in an `osv-scanner.toml` beside the lockfile |
 | `quorum/plan.sh` | Resolves the source (release or main), image set, and image tags for a build |
 | `quorum/prepare-source.sh` | Materialises "upstream tag + our patches" into a build directory |
 | `quorum/transcription-cpu.overlay.Dockerfile` | Appended to upstream `Dockerfile.cpu`: bakes the Whisper model |
