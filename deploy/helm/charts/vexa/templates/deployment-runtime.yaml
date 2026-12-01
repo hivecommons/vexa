@@ -118,6 +118,8 @@ spec:
               value: {{ .Values.runtime.speakerStream.reconfirmIdleMs | default "" | quote }}
             - name: BOT_LEAVE_DRAIN_MS
               value: {{ .Values.runtime.leaveDrainMs | default "" | quote }}
+            - name: BOT_LISTENING_TONE_TRIGGER
+              value: {{ .Values.runtime.listeningToneTrigger | default "" | quote }}
             # Google Meet knock policy, forwarded into each new meeting-bot Pod (values: runtime.googleMeetKnock).
             - name: VEXA_GOOGLE_JOIN_MAX_KNOCKS
               value: {{ .Values.runtime.googleMeetKnock.maxKnocks | default "" | quote }}

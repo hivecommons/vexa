@@ -777,6 +777,9 @@ runtime:
   # BOT_LEAVE_DRAIN_MS: how long a stopped bot waits (ms, 0..8000) for the line it is speaking and
   # a chat send in progress before it leaves. "" = 4000.
   leaveDrainMs: ""
+  # BOT_LISTENING_TONE_TRIGGER: the speak line a voice bot answers with its short listening chime
+  # instead of speech. "" = "[[listening-tone]]".
+  listeningToneTrigger: ""
   # Active-phase remote-audio silence window. Empty uses the bot's 10-minute default.
   aloneSilenceWindowMs: ""
   # Google Meet refuses some anonymous knocks at random; the bot knocks again on the same page.

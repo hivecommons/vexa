@@ -371,6 +371,7 @@ def default_registry() -> ProfileRegistry:
             "BOT_TRANSCRIPT_RECONFIRM_QUIET_MS",
             "BOT_TRANSCRIPT_RECONFIRM_IDLE_MS",
             "BOT_LEAVE_DRAIN_MS",
+            "BOT_LISTENING_TONE_TRIGGER",
             # Google Meet knock policy (2 Nov 2026): Meet refuses a share of anonymous knocks at random;
             # how many knocks, the extra wait between them and the guest-state wipe are deployment
             # settings, so they change without a new bot image (core/meetings/modules/join refusal.ts).

@@ -43,6 +43,7 @@ are public.
 | `BOT_SPEAKER_PAUSE_FINAL_MS` | `500` | Quiet after speech that ends an utterance on the fast tuning and sends it once as a final window. |
 | `BOT_TRANSCRIPT_RECONFIRM_QUIET_MS` | `1000` | Quiet since a speaker's last speech after which their drafts are replaced by the confirmed segment. A consumer that waits for completed segments experiences this as the end of turn: lower is faster, and splits a sentence at a shorter pause. |
 | `BOT_TRANSCRIPT_RECONFIRM_IDLE_MS` | `1500` | Time after a speaker's last draft after which their drafts are confirmed while speech goes on. |
+| `BOT_LISTENING_TONE_TRIGGER` | `[[listening-tone]]` | The `speak` line a voice bot answers with a short, soft two-note listening chime instead of synthesizing it (up to 64 characters). Set it when the deployment's speak clients send another token. |
 | `BOT_LEAVE_DRAIN_MS` | `4000` | How long a stopped bot waits for the line it is speaking and a chat send in progress before it leaves the meeting (0 to 8000; `0` leaves at once). |
 
 The STT service is the **GPU workload, deployed separately** from this stack — see

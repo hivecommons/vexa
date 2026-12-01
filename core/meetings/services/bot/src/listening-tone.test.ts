@@ -3,7 +3,7 @@
  *   npx tsx src/listening-tone.test.ts
  */
 import {
-  isListeningTone, LISTENING_TONE_TEXT, renderListeningTone, TONE_NOTE_HZ, TONE_PEAK_CAP, TONE_RATE_HZ, toneDurationMs,
+  DEFAULT_LISTENING_TONE_TRIGGER, isListeningTone, LISTENING_TONE_TRIGGER_MAX_CHARS, listeningToneTriggerFromEnv, renderListeningTone, TONE_NOTE_HZ, TONE_PEAK_CAP, TONE_RATE_HZ, toneDurationMs,
 } from './listening-tone.js';
 import { TTS_PCM_RATE_HZ } from './tts-playback.js';
 
@@ -41,8 +41,18 @@ const f1 = freqOf(samples.slice(0, half)), f2 = freqOf(samples.slice(half));
 check('two notes, rising', f2 > f1 * 1.2, `${f1.toFixed(0)} Hz then ${f2.toFixed(0)} Hz`);
 check('the notes are the configured pitches', Math.abs(f1 - TONE_NOTE_HZ[0]) < 60 && Math.abs(f2 - TONE_NOTE_HZ[1]) < 60, `${f1.toFixed(0)} ${f2.toFixed(0)}`);
 
-check('the reserved line is recognised, trimmed', isListeningTone(LISTENING_TONE_TEXT) && isListeningTone(` ${LISTENING_TONE_TEXT}\n`));
-check('ordinary speech is not the tone', !isListeningTone('Hello there.') && !isListeningTone(`${LISTENING_TONE_TEXT} and more`));
+check('the default trigger is recognised, trimmed',
+  isListeningTone(DEFAULT_LISTENING_TONE_TRIGGER, DEFAULT_LISTENING_TONE_TRIGGER) && isListeningTone(` ${DEFAULT_LISTENING_TONE_TRIGGER}\n`, DEFAULT_LISTENING_TONE_TRIGGER));
+check('ordinary speech is not the tone',
+  !isListeningTone('Hello there.', DEFAULT_LISTENING_TONE_TRIGGER) && !isListeningTone(`${DEFAULT_LISTENING_TONE_TRIGGER} and more`, DEFAULT_LISTENING_TONE_TRIGGER));
+check('a configured trigger replaces the default',
+  isListeningTone('[[acme:chime]]', '[[acme:chime]]') && !isListeningTone(DEFAULT_LISTENING_TONE_TRIGGER, '[[acme:chime]]'));
+
+check('BOT_LISTENING_TONE_TRIGGER unset or blank: the default', listeningToneTriggerFromEnv({}) === DEFAULT_LISTENING_TONE_TRIGGER
+  && listeningToneTriggerFromEnv({ BOT_LISTENING_TONE_TRIGGER: '   ' }) === DEFAULT_LISTENING_TONE_TRIGGER);
+check('BOT_LISTENING_TONE_TRIGGER set: used, trimmed', listeningToneTriggerFromEnv({ BOT_LISTENING_TONE_TRIGGER: ' [[acme:chime]] ' }) === '[[acme:chime]]');
+check('BOT_LISTENING_TONE_TRIGGER over the length limit: the default',
+  listeningToneTriggerFromEnv({ BOT_LISTENING_TONE_TRIGGER: 'x'.repeat(LISTENING_TONE_TRIGGER_MAX_CHARS + 1) }) === DEFAULT_LISTENING_TONE_TRIGGER);
 
 if (failed) { console.error(`\n${failed} check(s) failed`); process.exit(1); }
 console.log('\nlistening-tone: all checks passed');

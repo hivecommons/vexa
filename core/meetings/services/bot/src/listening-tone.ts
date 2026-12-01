@@ -4,16 +4,27 @@
  * listening. It is generated here from two sine waves, so there is no sample file and no licence
  * to carry, and it is rendered once when the bot starts, so playing it costs no synthesis.
  *
- * It is requested through the existing `speak` act with the reserved line LISTENING_TONE_TEXT (no
- * contract change) and played through the same tts_sink as speech. It is not speech: it is never
+ * It is requested through the existing `speak` act with a reserved trigger line (no contract
+ * change): DEFAULT_LISTENING_TONE_TRIGGER, or the line set in BOT_LISTENING_TONE_TRIGGER for a
+ * deployment whose speak clients send another one. It is played through the same tts_sink as speech. It is not speech: it is never
  * sent to the TTS service, never cached as a sentence, and is dropped, not queued, when the bot is
  * already speaking.
  *
- * Pure (no I/O) and no workspace imports → gate:isolation-clean.
+ * Pure (no I/O; the trigger is read from the env passed in, process.env by default) and no workspace
+ * imports → gate:isolation-clean.
  */
 
-/** The reserved speak line that means "play the listening tone". Quorum sends the same text. */
-export const LISTENING_TONE_TEXT = '[[hive:listening-tone]]';
+/** The speak line that means "play the listening tone" unless BOT_LISTENING_TONE_TRIGGER sets another. */
+export const DEFAULT_LISTENING_TONE_TRIGGER = '[[listening-tone]]';
+/** A configured trigger longer than this is ignored (the default applies): it is a token, not a sentence. */
+export const LISTENING_TONE_TRIGGER_MAX_CHARS = 64;
+
+/** BOT_LISTENING_TONE_TRIGGER: the speak line that plays the tone, trimmed. Unset, empty or over
+ *  LISTENING_TONE_TRIGGER_MAX_CHARS = DEFAULT_LISTENING_TONE_TRIGGER. */
+export function listeningToneTriggerFromEnv(env: NodeJS.ProcessEnv = process.env): string {
+  const raw = (env.BOT_LISTENING_TONE_TRIGGER ?? '').trim();
+  return raw.length > 0 && raw.length <= LISTENING_TONE_TRIGGER_MAX_CHARS ? raw : DEFAULT_LISTENING_TONE_TRIGGER;
+}
 
 /** Same format as the TTS service's PCM, so the same player plays it: 24 kHz mono s16le. */
 export const TONE_RATE_HZ = 24_000;
@@ -61,7 +72,7 @@ export function toneDurationMs(pcm: Buffer): number {
   return Math.round((pcm.length / BYTES_PER_SAMPLE / TONE_RATE_HZ) * 1000);
 }
 
-/** True when a speak line is the reserved listening-tone request. */
-export function isListeningTone(text: string): boolean {
-  return text.trim() === LISTENING_TONE_TEXT;
+/** True when a speak line is the listening-tone request: exactly the trigger, ignoring outer whitespace. */
+export function isListeningTone(text: string, trigger: string = listeningToneTriggerFromEnv()): boolean {
+  return text.trim() === trigger;
 }
