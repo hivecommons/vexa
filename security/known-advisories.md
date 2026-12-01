@@ -30,8 +30,11 @@ archive with it at runtime.
 
 ## Dependency review (pull requests)
 
-[`.github/workflows/dependency-review.yml`](../.github/workflows/dependency-review.yml) fails a pull
-request that adds a runtime dependency with a HIGH or CRITICAL advisory, or one licensed outside FINOS
+**Not currently enforced in this fork.** `.github/workflows/dependency-review.yml` was removed when
+every upstream-authored workflow was dropped from `.github/workflows/` (see
+hivecommons/quorum#90) and has not yet been replaced with a `quorum-*` equivalent. The policy below
+is the one such a gate should enforce once it lands, and is why the exceptions already listed here
+are reviewed: a runtime dependency with a HIGH or CRITICAL advisory, or one licensed outside FINOS
 Categories A and B (LGPL is Category X there, and in ADR-0004 since 2026-10-10). `gate:licenses` holds its
 `allow-licenses` list to the same classifier. Its reviewed exceptions:
 
@@ -52,6 +55,11 @@ Categories A and B (LGPL is Category X there, and in ADR-0004 since 2026-10-10).
 
 ## Third-party images (Trivy)
 
+**Not currently enforced in this fork.** The Trivy scanning workflow this allow file was written for
+was removed along with every other upstream-authored workflow (see hivecommons/quorum#90) and has
+not yet been replaced with a `quorum-*` equivalent, so the table below is a historical snapshot, not
+an active gate.
+
 Allow file: [`.github/trivy-ignore-third-party.yaml`](../.github/trivy-ignore-third-party.yaml), used only for the
 third-party images the repository pins ([`scripts/pinned-images.mjs`](../scripts/pinned-images.mjs): every compose
 file and Helm chart under `deploy/`, every tracked Dockerfile's base, `docker run` in `deploy/` scripts), never for
@@ -65,7 +73,7 @@ on 2026-10-10.
 | `mcr.microsoft.com/playwright:v1.56.0-noble` | Base of `vexa-lite` and `vexa-bot` | npm's bundled `tar`, `glob`, `minimatch`, `brace-expansion`, `picomatch`, `sigstore`, `pacote`, `ip-address`; Ubuntu OpenSSL and GnuPG | npm runs only while those images build. Moving the base moves the browser the bot joins meetings with, which is a release decision. |
 | `litellm/litellm:v1.103.9` | `llm-shim`, off by default (Compose profile) | Python `filelock` in LiteLLM's image | Every LiteLLM release scanned on 2026-10-27 (v1.103.9 to v1.106.4) carries it; the fix is a filelock major. v1.104 and later refuse to start without a master key, which this stateless shim does not set (llm-shim/README.md), so the pin stays on the v1.103 line until that is decided. |
 | `fedirz/faster-whisper-server:latest-cpu` (by digest) | Lite `LOCAL_STT`, opt-in | Python and Ubuntu packages, Pillow 10.4.0 among them | The image is no longer maintained upstream (its last CPU build is from 2024-10-01; the project continues as `ghcr.io/speaches-ai/speaches`). Pinned by digest so every install runs the bytes scanned here. speaches is not a drop-in replacement: it configures and loads models differently, and its `0.8.3-cpu` image scanned with more fixed CRITICAL and HIGH findings (45) than this one (19) on 2026-10-22. Replacing the sidecar is a separate change. |
-| `node:22-trixie-slim` (by digest) | Base of the terminal and of the mock-bot CI image | npm's bundled `brace-expansion`, `pacote`, `ip-address`, `picomatch`, `sigstore` | The terminal's runtime stage removes npm, and the built terminal image scans clean (`image-cve-scan.yml`). The mock bot is a CI test image, never published; it moved off `node:20-slim` (6 critical, 33 high) for this base. |
+| `node:22-trixie-slim` (by digest) | Base of the terminal and of the mock-bot CI image | npm's bundled `brace-expansion`, `pacote`, `ip-address`, `picomatch`, `sigstore` | The terminal's runtime stage removes npm, and the built terminal image scanned clean when this table was produced (no Trivy workflow currently re-checks it). The mock bot is a CI test image, never published; it moved off `node:20-slim` (6 critical, 33 high) for this base. |
 | `nginx:alpine-slim` (by digest) | Transcription stack load balancer (`deploy/transcription`) | none | `nginx:alpine` of 2026-10-22 carried fixed `curl` and `brotli` advisories with no newer build; the stack moved to `nginx:alpine-slim` of 2026-10-24 (core modules only, all `nginx.conf` uses), which has no fixed CRITICAL or HIGH finding. |
 | `python:3.10-slim` | Base of the operator-built CPU transcription image | `wheel`, `jaraco.context` shipped with the base's packaging tools | Vexa publishes no transcription image; the operator's build inherits them. Part of the transcription image decision (S72). |
 | `nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04` | Base of the operator-built GPU transcription image | Ubuntu 22.04 OpenSSL and GnuPG | As above; moving the CUDA base is part of the transcription image decision (S72). |
