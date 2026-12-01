@@ -24,8 +24,8 @@
  * fade at both ends (no click at a clip edge), and between sentences and lines the sink carries
  * exact digital silence.
  *
- * The reserved line LISTENING_TONE_TEXT is not synthesized: it plays the pre-rendered listening
- * tone (listening-tone.ts) at once, and is dropped, never queued, while a line is being spoken.
+ * The listening-tone trigger line (listening-tone.ts, BOT_LISTENING_TONE_TRIGGER) is not synthesized:
+ * it plays the pre-rendered listening tone at once, and is dropped, never queued, while a line is being spoken.
  *
  * acts.v1 `speak` already carries {text, voice} — no contract change. Config is infrastructure
  * (the TTS service URL/token), read from env like production (TTS_SERVICE_URL / TTS_API_TOKEN),

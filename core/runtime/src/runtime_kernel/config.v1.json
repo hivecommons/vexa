@@ -584,6 +584,17 @@
       ]
     },
     {
+      "key": "BOT_LISTENING_TONE_TRIGGER",
+      "class": "defaulted",
+      "default": "(unset: [[listening-tone]])",
+      "description": "the speak line a voice bot answers with its short listening chime instead of synthesizing it (up to 64 characters); set it when the deployment's speak clients send another token; forwarded to spawned bots",
+      "targets": [
+        "compose",
+        "helm",
+        "lite"
+      ]
+    },
+    {
       "key": "VEXA_GOOGLE_JOIN_MAX_KNOCKS",
       "class": "defaulted",
       "default": "(unset \u2014 bot default 10)",

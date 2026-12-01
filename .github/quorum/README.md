@@ -95,3 +95,12 @@ For `source: main` at commit `<sha>` each image gets:
 Build from main by hand:
 
     gh workflow run quorum-images.yml --repo hivecommons/vexa --ref main -f source=main -f ref=main
+
+## Deployment settings the fork's code expects
+
+- **Listening tone trigger.** The bot plays its listening chime for the `speak` line set in
+  `BOT_LISTENING_TONE_TRIGGER` (default `[[listening-tone]]`). Quorum's Vexa adapter
+  (hivecommons/quorum `src/vexa/adapter.ts`, `LISTENING_TONE_TEXT`) sends `[[hive:listening-tone]]`.
+  A Quorum deployment that moves `quorum.vexaCommit` to a commit with this setting must either set
+  `runtime.listeningToneTrigger: "[[hive:listening-tone]]"` in its Helm values, or ship a Quorum
+  that sends `[[listening-tone]]`. Otherwise the bot reads the token aloud as speech.
