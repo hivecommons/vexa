@@ -149,7 +149,7 @@ function fakes(opts: { delayMs?: (text: string) => number; fail?: (text: string)
 // ── prewarm ──
 {
   const f = fakes();
-  const intro = "Hi, I'm Betty from the hive. I take notes and answer questions about the queue.";
+  const intro = "Hi, I'm Robin, the notes assistant. I take notes and answer questions about the queue.";
   const tts = createTtsPlayback(() => {}, {
     synthesize: f.synthesize, player: f.player, prewarmLines: [intro, 'One moment.'], prewarmVoices: ['auto', 'af_heart'],
   });
@@ -187,7 +187,7 @@ function fakes(opts: { delayMs?: (text: string) => number; fail?: (text: string)
     check(name, JSON.stringify(splitSentences(text)) === JSON.stringify(want), JSON.stringify(splitSentences(text)));
   eq('sentences end at . ! ? followed by a space', 'I take notes for you. Shall I start? Great, here we go!',
     ['I take notes for you.', 'Shall I start?', 'Great, here we go!']);
-  eq('a single sentence is one request', 'Andy, let me check on that.', ['Andy, let me check on that.']);
+  eq('a single sentence is one request', 'Sam, let me check on that.', ['Sam, let me check on that.']);
   eq('numbers and versions are not sentence ends', 'Version 1.2 has 3.5 times the throughput today. It ships soon enough.',
     ['Version 1.2 has 3.5 times the throughput today.', 'It ships soon enough.']);
   eq('abbreviations and initials are not sentence ends', 'Dr. Smith and J. Doe reviewed it, e.g. the queue. They approved it all.',

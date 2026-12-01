@@ -157,8 +157,8 @@ console.log('\n✅ config (L1/L2): the goldens parse, the env helper round-trips
     reconfirmQuietMsFromEnv({ BOT_TRANSCRIPT_RECONFIRM_QUIET_MS: '50' }) === 1000 && reconfirmQuietMsFromEnv({ BOT_TRANSCRIPT_RECONFIRM_QUIET_MS: '999999' }) === 10_000
       && reconfirmIdleMsFromEnv({ BOT_TRANSCRIPT_RECONFIRM_IDLE_MS: 'x' }) === 1500);
   check('BOT_STT_HOTWORDS / BOT_STT_PROMPT: passed when set, absent when unset or blank',
-    JSON.stringify(sttBiasFromEnv({ BOT_STT_HOTWORDS: ' Betty, hive queue ', BOT_STT_PROMPT: 'A meeting about the hive.' }))
-      === JSON.stringify({ hotwords: 'Betty, hive queue', initialPrompt: 'A meeting about the hive.' })
+    JSON.stringify(sttBiasFromEnv({ BOT_STT_HOTWORDS: ' Robin, review queue ', BOT_STT_PROMPT: 'A meeting about the project.' }))
+      === JSON.stringify({ hotwords: 'Robin, review queue', initialPrompt: 'A meeting about the project.' })
       && JSON.stringify(sttBiasFromEnv({ BOT_STT_HOTWORDS: '  ' })) === '{}' && JSON.stringify(sttBiasFromEnv({})) === '{}');
 }
 

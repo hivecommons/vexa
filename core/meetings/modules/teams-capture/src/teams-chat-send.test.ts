@@ -155,10 +155,10 @@ const logFn = (m: string) => log.push(m);
 // 1. Open panel, send button present: insertText + click, landed.
 {
   const f = fixture({ open: true });
-  const r = await sendTeamsChatMessage('Quorum is taking notes', { log: logFn, landWaitMs: 50 });
+  const r = await sendTeamsChatMessage('The assistant is taking notes', { log: logFn, landWaitMs: 50 });
   check('send: ok once the line shows in the list', r.ok === true, JSON.stringify(r));
   check('send: text went in through insertText on the focused composer',
-    f.composer.focused && JSON.stringify(doc.inserted) === '["Quorum is taking notes"]', JSON.stringify(doc.inserted));
+    f.composer.focused && JSON.stringify(doc.inserted) === '["The assistant is taking notes"]', JSON.stringify(doc.inserted));
   check('send: the row\'s send button was clicked once', f.send.clicks === 1, String(f.send.clicks));
   check('send: the control-bar toggle was not touched when the panel was open', f.toggle.clicks === 0);
 }
@@ -296,23 +296,23 @@ const logFn = (m: string) => log.push(m);
   const f = fixture({ open: false });
   const got: Array<{ sender: string; text: string }> = [];
   const lines: string[] = [];
-  const reader = createTeamsChat({ selfName: 'Betty', keepOpen: true, log: (m) => lines.push(m), onMessage: (m) => got.push(m) });
+  const reader = createTeamsChat({ selfName: 'Robin', keepOpen: true, log: (m) => lines.push(m), onMessage: (m) => got.push(m) });
   check('reader: a closed panel is opened through the toggle at start', f.toggle.clicks === 1 && !!f.panel.parentElement, String(f.toggle.clicks));
   tick();
   check('reader: the message list is attached once the panel is open', lines.some((l) => l.startsWith('chat container matched:')), JSON.stringify(lines));
 
-  const long = 'betty, how many total issues are open in the hive repository right now?';
-  f.list.append(message('Andy Anderson', long));
+  const long = 'robin, how many total issues are open in the project repository right now?';
+  f.list.append(message('Sam Rivera', long));
   mutate();
   check('reader: a participant line is delivered with sender and full text',
-    got.length === 1 && got[0].sender === 'Andy Anderson' && got[0].text === long, JSON.stringify(got));
+    got.length === 1 && got[0].sender === 'Sam Rivera' && got[0].text === long, JSON.stringify(got));
   check('reader: one log line per message, body cut to 40 chars',
-    lines.filter((l) => l === `chat Andy Anderson: ${long.slice(0, 40)}`).length === 1, JSON.stringify(lines));
+    lines.filter((l) => l === `chat Sam Rivera: ${long.slice(0, 40)}`).length === 1, JSON.stringify(lines));
 
-  const sent = await sendTeamsChatMessage('Betty is taking notes for this meeting.', { landWaitMs: 50 });
+  const sent = await sendTeamsChatMessage('Robin is taking notes for this meeting.', { landWaitMs: 50 });
   mutate();
   check('reader: the bot\'s own sent line is not delivered back', sent.ok === true && got.length === 1, JSON.stringify(got));
-  f.list.append(message('Betty', 'a line Teams attributes to the bot'));
+  f.list.append(message('Robin', 'a line Teams attributes to the bot'));
   mutate();
   check('reader: a line under the bot\'s own name is not delivered', got.length === 1, JSON.stringify(got));
 
@@ -326,7 +326,7 @@ const logFn = (m: string) => log.push(m);
   tick();
   check('reader: a closed panel is re-opened after the gap', f.toggle.clicks === clicksBefore + 1 && !!f.panel.parentElement, String(f.toggle.clicks));
   check('reader: the re-open is logged', lines.some((l) => l.startsWith('chat panel re-opened via')), JSON.stringify(lines));
-  f.list.append(message('Andy Anderson', 'still there?'));
+  f.list.append(message('Sam Rivera', 'still there?'));
   tick(); mutate();
   check('reader: lines keep arriving after the re-open', got.length === 2 && got[1].text === 'still there?', JSON.stringify(got));
 
@@ -396,11 +396,11 @@ const logFn = (m: string) => log.push(m);
 // 19. A long, multi-line line goes in whole as one paragraph (Enter would send it early).
 {
   const f = fixture({ open: true });
-  const long = `Hi, I'm Betty Bee from the hive.\nI take notes, keep this meeting's transcript, and answer questions from what the hive knows: `
-    + `its knowledge base and work items.\r\n\r\nSay my name to ask me something. Say "betty leave" and I'll buzz off.`;
+  const long = `Hi, I'm Robin, the notes assistant.\nI take notes, keep this meeting's transcript, and answer questions from what the team knows: `
+    + `its knowledge base and work items.\r\n\r\nSay my name to ask me something. Say "robin leave" and I'll head out.`;
   const wire = teamsChatWireText(long);
   check('wire text: line breaks become single spaces, nothing else changes',
-    !/[\r\n]/.test(wire) && wire.length === long.replace(/\s*[\r\n]+\s*/g, ' ').length && wire.includes('hive. I take') && wire.includes('items. Say my'));
+    !/[\r\n]/.test(wire) && wire.length === long.replace(/\s*[\r\n]+\s*/g, ' ').length && wire.includes('assistant. I take') && wire.includes('items. Say my'));
   const r = await sendTeamsChatMessage(long, { landWaitMs: 50 });
   check('long multi-line line: inserted once, as one paragraph', JSON.stringify(doc.inserted) === JSON.stringify([wire]), JSON.stringify(doc.inserted));
   check('long multi-line line: lands (the list is compared whitespace-normalized)', r.ok === true, JSON.stringify(r));
@@ -420,7 +420,7 @@ const logFn = (m: string) => log.push(m);
 }
 
 // 21. Reading does not depend on sending: with every send failing (an editor that takes no text),
-//     a participant's "betty leave" is still delivered.
+//     a participant's "robin leave" is still delivered.
 {
   const f = fixture({ open: true });
   doc.execCommandWorks = false;
@@ -431,12 +431,12 @@ const logFn = (m: string) => log.push(m);
   (globalThis as any).window = { setInterval: () => 1, clearInterval: () => { /* */ } };
   const reader = createTeamsChat({ onMessage: (m) => got.push(`${m.sender}: ${m.text}`), selfName: 'Vexa Bot', keepOpen: true });
   const r = await sendTeamsChatMessage('an answer that cannot be typed', { landWaitMs: 30 });
-  f.list.append(message('Andy Anderson', 'betty leave'));
+  f.list.append(message('Sam Rivera', 'robin leave'));
   observers.forEach((cb) => cb());
   reader.destroy();
   doc.execCommandWorks = true;
   check('reader with a broken sender: the send failed', !r.ok, JSON.stringify(r));
-  check('reader with a broken sender: "betty leave" is still delivered', got.includes('Andy Anderson: betty leave'), JSON.stringify(got));
+  check('reader with a broken sender: "robin leave" is still delivered', got.includes('Sam Rivera: robin leave'), JSON.stringify(got));
 }
 
 

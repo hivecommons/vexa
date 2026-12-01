@@ -4,7 +4,7 @@
  * follow about a second after they stop, whether they stop by going quiet on an open mic, by muting
  * (captures gate silent chunks, so the lane then receives NO frames at all), or while room noise keeps
  * arriving under their speech level. A slow STT with a request still in flight must not hold the turn
- * open ("Idle submit ... (9.0s idle)" with a 1 s timeout, hivecommons/hive#18590).
+ * open ("Idle submit ... (9.0s idle)" with a 1 s timeout).
  *   npx tsx src/turn-end.test.ts
  */
 import { createGmeetPipeline } from './gmeet-pipeline.js';
@@ -18,7 +18,7 @@ const check = (name: string, cond: boolean, detail = '') => { console.log(`  ${c
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const SR = 16000, FRAME = 4096, FRAME_MS = (FRAME / SR) * 1000;
 const LOW = { pauseFinalMs: 500, idleTimeoutSec: 1, submitInterval: 1, maxBufferDuration: 10, confirmThreshold: 1, pipelineDrafts: true, minAudioDuration: 0.75 };
-const WORDS = 'hello Betty what is open in the hive right now'.split(' ');
+const WORDS = 'hello Robin what is open in the project right now'.split(' ');
 
 function speech(n: number): Float32Array { const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = 0.1 * Math.sin(i * 0.07) * (1 + 0.3 * Math.sin(i * 0.003)); return a; }
 /** Broadband room noise at about `level` RMS (peaks well above the capture gate's 0.005). */
@@ -49,13 +49,13 @@ async function turn(after: After, sttMs: number, waitMs = 5000) {
   const calls = { n: 0 };
   const lane = createGmeetPipeline({ transcribe: stt(sttMs, calls), sink, config: LOW, reconfirmSec: 10 });
   let ts = Date.now();
-  for (let f = 0; f < Math.round(2.5 * SR / FRAME); f++) { lane.feedAudio(0, 'Andy', speech(FRAME), ts); ts += FRAME_MS; await sleep(FRAME_MS); }
+  for (let f = 0; f < Math.round(2.5 * SR / FRAME); f++) { lane.feedAudio(0, 'Sam', speech(FRAME), ts); ts += FRAME_MS; await sleep(FRAME_MS); }
   stoppedAt = Date.now();
   const until = stoppedAt + waitMs;
   while (Date.now() < until && confirmedAt === undefined) {
-    if (after === 'open-mic-silence') lane.feedAudio(0, 'Andy', new Float32Array(FRAME), ts);
-    else if (after === 'room-noise') lane.feedAudio(0, 'Andy', noise(FRAME, 0.006), ts);
-    else if (after === 'loud-noise') lane.feedAudio(0, 'Andy', noise(FRAME, 0.05), ts);
+    if (after === 'open-mic-silence') lane.feedAudio(0, 'Sam', new Float32Array(FRAME), ts);
+    else if (after === 'room-noise') lane.feedAudio(0, 'Sam', noise(FRAME, 0.006), ts);
+    else if (after === 'loud-noise') lane.feedAudio(0, 'Sam', noise(FRAME, 0.05), ts);
     ts += FRAME_MS;
     await sleep(after === 'mute' ? 20 : FRAME_MS);
   }
@@ -69,7 +69,7 @@ async function turn(after: After, sttMs: number, waitMs = 5000) {
 {
   const r = await turn('mute', 300);
   check('mute right after speaking (no frames at all): confirmed segment ≤ 2 s after the speaker stops', r.closeMs <= 2000, `${r.closeMs} ms`);
-  check('the confirmed segment carries the words', r.text.startsWith('hello Betty'), r.text);
+  check('the confirmed segment carries the words', r.text.startsWith('hello Robin'), r.text);
 }
 {
   const r = await turn('open-mic-silence', 300);
@@ -96,7 +96,7 @@ async function turn(after: After, sttMs: number, waitMs = 5000) {
   const finals: string[] = [];
   mgr.onSegmentReady = (_key, _name, pcm) => { requests.push(pcm.length); };
   mgr.onSegmentConfirmed = (_id, _name, t) => finals.push(t);
-  mgr.addSpeaker('s', 'Andy');
+  mgr.addSpeaker('s', 'Sam');
   let ts = Date.now();
   for (let f = 0; f < 6; f++) { mgr.feedAudio('s', speech(FRAME), ts); ts += FRAME_MS; }
   const submit = (mgr as unknown as { trySubmit(id: string): Promise<void> }).trySubmit.bind(mgr);
@@ -105,9 +105,9 @@ async function turn(after: After, sttMs: number, waitMs = 5000) {
   await sleep(650);                                   // muted: no frames for > pauseFinalMs
   await submit('s');                                  // end of utterance: closes, deferred to the draft
   // The detached stretch keeps the route its request went out under ('s'); the live buffer moved on.
-  mgr.handleTranscriptionResult('s', 'hello Betty what is open', 1.5, [{ text: 'hello Betty what is open', start: 0, end: 1.5 }], 'en', 1);
+  mgr.handleTranscriptionResult('s', 'hello Robin what is open', 1.5, [{ text: 'hello Robin what is open', start: 0, end: 1.5 }], 'en', 1);
   check('the covering answer is the final: no second request for the same audio', requests.length === 1, String(requests.length));
-  check('and the turn is published', finals.join(' ') === 'hello Betty what is open', JSON.stringify(finals));
+  check('and the turn is published', finals.join(' ') === 'hello Robin what is open', JSON.stringify(finals));
   check('nothing is left owed', !mgr.hasUnfinished());
   mgr.removeAll();
 }

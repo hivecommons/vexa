@@ -85,7 +85,7 @@ pc.emit({ track: { id: 'video-1', kind: 'video' }, streams: [] });
 check('video tracks are ignored', win.__vexaCapturedRemoteAudioStreams.length === 2,
   `n=${win.__vexaCapturedRemoteAudioStreams.length}`);
 
-// ── TEAMS SHARES ONE PAGE STREAM ACROSS RECEIVE TRACKS (hivecommons/hive#18590 finding 10). ──
+// ── TEAMS SHARES ONE PAGE STREAM ACROSS RECEIVE TRACKS (a field capture finding). ──
 // Teams groups receive tracks under one msid, so several track events carry the SAME
 // event.streams[0], and it swaps tracks inside that object as it renegotiates. Mirroring that
 // shared object meant the mixer (which dedups by stream id) never connected the second track, and
