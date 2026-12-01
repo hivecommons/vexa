@@ -770,7 +770,7 @@ runtime:
   # BOT_TTS_SYNTH_CONCURRENCY: sentences of one spoken line synthesized at once, 1..8. "" = 1.
   ttsSynthConcurrency: ""
   # BOT_STT_HOTWORDS: names and domain words sent as hotwords with every bot transcription request
-  # (e.g. "Betty, hive queue, pull request"). "" = none.
+  # (e.g. "Robin, review queue, pull request"). "" = none.
   sttHotwords: ""
   # BOT_STT_PROMPT: a fixed opening for the prompt of every bot transcription request. "" = none.
   sttPrompt: ""

@@ -96,7 +96,7 @@ def test_post_speak_publishes_a_speak_act_on_the_meetings_command_channel():
     client, repo, pub = _app()
     m = _seed(repo)
 
-    r = client.post(URL, headers=H, json={"text": "Quorum is taking notes"})
+    r = client.post(URL, headers=H, json={"text": "The assistant is taking notes"})
 
     assert r.status_code == 200, r.text
     body = r.json()
@@ -106,7 +106,7 @@ def test_post_speak_publishes_a_speak_act_on_the_meetings_command_channel():
     channel, raw = pub.published[0]
     assert channel == f"bot_commands:meeting:{m['id']}"
     act = json.loads(raw)
-    assert act == {"action": "speak", "text": "Quorum is taking notes", "id": body["request_id"]}
+    assert act == {"action": "speak", "text": "The assistant is taking notes", "id": body["request_id"]}
     ACT.validate(act)
 
 

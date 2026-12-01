@@ -118,7 +118,7 @@ const stream = (...ids: string[]): StreamLike => ({ getAudioTracks: () => ids.ma
     rescans.every((r) => r.observation?.kind === 'main-audio-silent'));
 }
 
-// ── 10. hivecommons/hive#18590 finding 10: streamCount 3, the first mix track is DEAD (ended after a
+// ── 10. field capture finding: streamCount 3, the first mix track is DEAD (ended after a
 // renegotiation) and a second mix track carries the speech. The ended one must never be the pick. ──
 {
   const t = (id: string, readyState: string, muted = false) => ({ id, readyState, muted });

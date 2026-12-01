@@ -158,7 +158,7 @@ function rig(over: Record<string, unknown> = {}) {
   logs.length = 0;
   const r = rig();
   await r.feed(2, speech, undefined);                 // the turn opens before the glow names it
-  await r.feed(9, speech, 'Andy Anderson');
+  await r.feed(9, speech, 'Sam Rivera');
   await sleep(3500);
   await r.lane.dispose();
   const added = logs.filter((l) => l.includes('Added speaker')).length;
@@ -166,7 +166,7 @@ function rig(over: Record<string, unknown> = {}) {
   check('relabel: the audio fed before the name is in the confirmed text\'s window',
     r.requests.some((q) => q.sec > 2.5), JSON.stringify(r.requests.map((q) => q.sec.toFixed(2))));
   check('relabel: the confirmed segment carries the bound name and one speaker_key',
-    r.finals.length === 1 && r.finals[0].seg.speaker === 'Andy Anderson' && r.finals[0].seg.speaker_key === 'ch-0:1',
+    r.finals.length === 1 && r.finals[0].seg.speaker === 'Sam Rivera' && r.finals[0].seg.speaker_key === 'ch-0:1',
     JSON.stringify(r.finals.map((f) => [f.seg.speaker, f.seg.speaker_key])));
 }
 

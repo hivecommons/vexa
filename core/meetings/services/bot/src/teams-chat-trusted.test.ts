@@ -16,8 +16,8 @@ const check = (name: string, cond: boolean, detail = ''): void => {
 
 const g = globalThis as unknown as Record<string, any>;
 const inv = { platform: 'teams', botName: 'Vexa Bot', connectionId: 'test' } as unknown as Invocation;
-const LONG = `Hi, I'm Betty Bee from the hive. I take notes, keep this meeting's transcript, and answer questions from what the hive knows: `
-  + `its knowledge base and work items.\nSay my name to ask me something. Say "betty leave" and I'll buzz off.`;
+const LONG = `Hi, I'm Robin, the notes assistant. I take notes, keep this meeting's transcript, and answer questions from what the team knows: `
+  + `its knowledge base and work items.\nSay my name to ask me something. Say "robin leave" and I'll head out.`;
 
 interface Scene {
   /** Does the editor take keyboard input? */

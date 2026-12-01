@@ -46,10 +46,10 @@ def test_hotwords_and_prompt_reach_the_model(client, monkeypatch):
     fake = FakeModel()
     monkeypatch.setattr(svc, "model", fake)
     monkeypatch.setattr(svc, "API_TOKEN", "")
-    r = _post(client, {"prompt": "Betty, Betty Bee from the hive.", "hotwords": " Betty "})
+    r = _post(client, {"prompt": "Robin, Robin from the project team.", "hotwords": " Robin "})
     assert r.status_code == 200
-    assert fake.calls[0]["initial_prompt"] == "Betty, Betty Bee from the hive."
-    assert fake.calls[0]["hotwords"] == "Betty"
+    assert fake.calls[0]["initial_prompt"] == "Robin, Robin from the project team."
+    assert fake.calls[0]["hotwords"] == "Robin"
 
 
 def test_no_hotwords_sends_none(client, monkeypatch):

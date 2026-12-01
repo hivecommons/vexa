@@ -42,7 +42,7 @@ async function utterance(lagMs: number, rival = false, earlierOtherLane = false)
     onUncontestedOwnership: (_segment, offsetMs) => { run.uncontested.push({ offsetMs }); },
     transcribe: async (pcm) => {
       run.sttAudioSec.push(pcm.length / 16_000);
-      const text = 'Betty, please introduce yourself.';
+      const text = 'Robin, please introduce yourself.';
       return { text, language: 'en', duration: pcm.length / 16_000, segments: [{ text, start: 0, end: pcm.length / 16_000 } as any] };
     },
   });
@@ -76,7 +76,7 @@ for (const lagMs of [0, 2_000]) {
   const run = await utterance(lagMs);
   const rows = [...run.rows.values()];
   check(`clock lag ${lagMs} ms: the utterance yields exactly one row, and it is final`,
-    rows.length === 1 && rows[0].completed && rows[0].text === 'Betty, please introduce yourself.',
+    rows.length === 1 && rows[0].completed && rows[0].text === 'Robin, please introduce yourself.',
     JSON.stringify(rows));
   check(`clock lag ${lagMs} ms: the final pass carries the whole 3 s utterance in one clip`,
     Math.abs(Math.max(...run.sttAudioSec) - 12 * FRAME_MS / 1000) < 0.001, JSON.stringify(run.sttAudioSec));
