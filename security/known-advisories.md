@@ -1,6 +1,6 @@
 # Known advisories — what the CVE scanners are told to accept, and why
 
-The scanners in [`.github/workflows/cve-scanning.yml`](../.github/workflows/cve-scanning.yml) fail on any
+The scanners in [`.github/workflows/quorum-osv-scan.yml`](../.github/workflows/quorum-osv-scan.yml) fail on any
 vulnerability that is not listed in an allow file. Each allowed advisory is listed here with the reason and
 the date it comes back for review. An entry is removed when the dependency that carries it moves.
 

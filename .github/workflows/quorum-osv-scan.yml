@@ -1,0 +1,41 @@
+# quorum-osv-scan (workflow name: osv-scan): OSV-Scanner over every lockfile in the repository
+# (pnpm-lock.yaml, package-lock.json, uv.lock). Fails on any vulnerability that is not listed in an
+# osv-scanner.toml beside the lockfile; the reviewed ignores, with reasons and expiry dates, are in
+# those files and in security/known-advisories.md. No secrets, no SARIF upload, read-only.
+# The file name must start with quorum-: the daily upstream sync disables every other workflow
+# (see .github/quorum/disable-upstream-workflows.sh).
+name: osv-scan
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, Monday 06:17 UTC, so a newly published advisory against an unchanged lockfile is caught.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osv-scan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  osv-scan:
+    name: osv scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The action runs osv-scanner in a container, recursively, and exits non-zero when it finds a
+      # vulnerability that no osv-scanner.toml ignores. It reads the config beside each lockfile.
+      - uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --recursive
+            ./
