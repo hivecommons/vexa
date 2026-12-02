@@ -122,15 +122,18 @@ jobs:
   build:
     needs: plan
     if: needs.plan.outputs.skip != 'true'
-    name: build ${{ matrix.image.name }} ${{ matrix.platform.arch }}
-    runs-on: ${{ matrix.platform.runner }}
+    name: build ${{ matrix.entry.image.name }} ${{ matrix.entry.platform.arch }}
+    runs-on: ${{ matrix.entry.platform.runner }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
       # One entry per (image, arch), planned by plan.sh from images.json: an image may list
       # "platforms" to build fewer arches (transcription-gpu is amd64-only; the CUDA base image
-      # has no arm64 build we need). Every other image keeps both legs exactly as before.
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+      # has no arm64 build we need). GitHub requires strategy.matrix to be an object of
+      # variable -> array, so the planned combination list rides a single "entry" variable
+      # (an array of objects is a valid value for one matrix variable).
+      matrix:
+        entry: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       SOURCE: ${{ needs.plan.outputs.source }}
       TAG: ${{ needs.plan.outputs.tag }}
@@ -161,13 +164,13 @@ jobs:
       - name: Compose the CPU transcription Dockerfile
         if: matrix.image.kind == 'stt'
         run: |
-          cat "$SRC/${{ matrix.image.dockerfile }}" \
+          cat "$SRC/${{ matrix.entry.image.dockerfile }}" \
               .github/quorum/transcription-cpu.overlay.Dockerfile \
               > "$RUNNER_TEMP/transcription-cpu.Dockerfile"
       - name: Compose the GPU transcription Dockerfile
         if: matrix.image.kind == 'stt-gpu'
         run: |
-          cat "$SRC/${{ matrix.image.dockerfile }}" \
+          cat "$SRC/${{ matrix.entry.image.dockerfile }}" \
               .github/quorum/transcription-gpu.overlay.Dockerfile \
               > "$RUNNER_TEMP/transcription-gpu.Dockerfile"
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -186,7 +189,7 @@ jobs:
         with:
           context: ${{ env.SRC }}/core/meetings/modules/join
           file: ${{ env.SRC }}/core/meetings/modules/join/Dockerfile.env
-          platforms: ${{ matrix.platform.platform }}
+          platforms: ${{ matrix.entry.platform.platform }}
           provenance: false
           labels: |
             org.opencontainers.image.source=https://github.com/hivecommons/vexa
@@ -200,7 +203,7 @@ jobs:
         with:
           context: ${{ env.SRC }}
           file: ${{ env.SRC }}/core/meetings/services/bot/Dockerfile
-          platforms: ${{ matrix.platform.platform }}
+          platforms: ${{ matrix.entry.platform.platform }}
           provenance: false
           # Satisfies the Dockerfile's `FROM vexa/meet-join-env:dev` with the digest built above.
           build-contexts: |
@@ -221,7 +224,7 @@ jobs:
         with:
           context: ${{ env.SRC }}
           file: ${{ runner.temp }}/transcription-cpu.Dockerfile
-          platforms: ${{ matrix.platform.platform }}
+          platforms: ${{ matrix.entry.platform.platform }}
           provenance: false
           build-args: |
             MODEL_SIZE=${{ env.TRANSCRIPTION_MODEL_SIZE }}
@@ -239,7 +242,7 @@ jobs:
         with:
           context: ${{ env.SRC }}
           file: ${{ runner.temp }}/transcription-gpu.Dockerfile
-          platforms: ${{ matrix.platform.platform }}
+          platforms: ${{ matrix.entry.platform.platform }}
           provenance: false
           build-args: |
             MODEL_SIZE=${{ env.TRANSCRIPTION_GPU_MODEL_SIZE }}
@@ -250,37 +253,37 @@ jobs:
           outputs: type=image,name=${{ env.IMAGE_NS }}/vexa-transcription-gpu,push-by-digest=true,name-canonical=true,push=true
 
       # ---- kind: plain (one Dockerfile; the control-plane images) ----
-      - name: Build ${{ matrix.image.repository }}
+      - name: Build ${{ matrix.entry.image.repository }}
         id: plain
         if: matrix.image.kind == 'plain'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ${{ env.SRC }}/${{ matrix.image.context }}
-          file: ${{ env.SRC }}/${{ matrix.image.dockerfile }}
-          platforms: ${{ matrix.platform.platform }}
+          context: ${{ env.SRC }}/${{ matrix.entry.image.context }}
+          file: ${{ env.SRC }}/${{ matrix.entry.image.dockerfile }}
+          platforms: ${{ matrix.entry.platform.platform }}
           provenance: false
-          build-args: ${{ matrix.image.build_args || '' }}
-          cache-from: type=gha,scope=quorum-${{ matrix.image.name }}-${{ matrix.platform.arch }}
-          cache-to: type=gha,mode=max,ignore-error=true,scope=quorum-${{ matrix.image.name }}-${{ matrix.platform.arch }}
+          build-args: ${{ matrix.entry.image.build_args || '' }}
+          cache-from: type=gha,scope=quorum-${{ matrix.entry.image.name }}-${{ matrix.entry.platform.arch }}
+          cache-to: type=gha,mode=max,ignore-error=true,scope=quorum-${{ matrix.entry.image.name }}-${{ matrix.entry.platform.arch }}
           labels: |
             org.opencontainers.image.source=https://github.com/hivecommons/vexa
             org.opencontainers.image.revision=${{ env.SHA }}
             org.opencontainers.image.version=${{ env.VERSION }}
-          outputs: type=image,name=${{ env.IMAGE_NS }}/${{ matrix.image.repository }},push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,name=${{ env.IMAGE_NS }}/${{ matrix.entry.image.repository }},push-by-digest=true,name-canonical=true,push=true
 
       - name: Record digests
         env:
-          KIND: ${{ matrix.image.kind }}
-          ARCH: ${{ matrix.platform.arch }}
+          KIND: ${{ matrix.entry.image.kind }}
+          ARCH: ${{ matrix.entry.platform.arch }}
           D_ENV: ${{ steps.env.outputs.digest }}
           D_BOT: ${{ steps.bot.outputs.digest }}
           D_STT: ${{ steps.stt.outputs.digest }}
           D_STT_GPU: ${{ steps.stt-gpu.outputs.digest }}
           D_PLAIN: ${{ steps.plain.outputs.digest }}
-          REPO: ${{ matrix.image.repository }}
+          REPO: ${{ matrix.entry.image.repository }}
         run: |
           set -euo pipefail
-          out="$DIGESTS/${{ matrix.image.name }}-$ARCH.txt"
+          out="$DIGESTS/${{ matrix.entry.image.name }}-$ARCH.txt"
           case "$KIND" in
             bot)   printf 'vexa-meet-join-env %s %s\nvexa-bot %s %s\n' "$ARCH" "$D_ENV" "$ARCH" "$D_BOT" > "$out" ;;
             stt)   printf 'vexa-transcription-cpu %s %s\n' "$ARCH" "$D_STT" > "$out" ;;
@@ -293,8 +296,8 @@ jobs:
           cat "$out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: digests-${{ matrix.image.name }}-${{ matrix.platform.arch }}
-          path: ${{ env.DIGESTS }}/${{ matrix.image.name }}-${{ matrix.platform.arch }}.txt
+          name: digests-${{ matrix.entry.image.name }}-${{ matrix.entry.platform.arch }}
+          path: ${{ env.DIGESTS }}/${{ matrix.entry.image.name }}-${{ matrix.entry.platform.arch }}.txt
           if-no-files-found: error
           retention-days: 7
 

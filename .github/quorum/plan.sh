@@ -94,7 +94,7 @@ MATRIX="$(jq -c --argjson sets "$SETS" \
                   platform: (if $arch == "amd64" then "linux/amd64" else "linux/arm64" end),
                   runner: (if $arch == "amd64" then "ubuntu-24.04" else "ubuntu-24.04-arm" end)}}]' \
   "$CATALOG")"
-REPOS="$(jq -r '[.[].image.repositories[]] | join(" ")' <<<"$MATRIX")"
+REPOS="$(jq -r '[.[].image.repositories[]] | unique | join(" ")' <<<"$MATRIX")"
 [ -n "$REPOS" ] || { echo "::error ::no images selected"; exit 1; }
 echo "images: $REPOS"
 
