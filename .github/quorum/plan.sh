@@ -82,8 +82,19 @@ case "$SOURCE" in
     echo "::error ::source must be 'release' or 'main', not '$SOURCE'"; exit 1 ;;
 esac
 
-MATRIX="$(jq -c --argjson sets "$SETS" '[.images[] | select(.set as $s | $sets | index($s))]' "$CATALOG")"
-REPOS="$(jq -r '[.[].repositories[]] | join(" ")' <<<"$MATRIX")"
+# One matrix entry per (image, arch). An image may list "platforms" (default both arches); the
+# CUDA transcription image is amd64-only, so its entry never spawns an arm64 build leg. The
+# entry's "platform" object keeps the shape the workflow matrix always had
+# ({arch, platform, runner}), so the job's matrix is this list directly.
+MATRIX="$(jq -c --argjson sets "$SETS" \
+  '[.images[] | select(.set as $s | $sets | index($s)) | . as $img
+    | ($img.platforms // ["amd64", "arm64"])[] as $arch
+    | {image: ($img | del(.platforms)),
+       platform: {arch: $arch,
+                  platform: (if $arch == "amd64" then "linux/amd64" else "linux/arm64" end),
+                  runner: (if $arch == "amd64" then "ubuntu-24.04" else "ubuntu-24.04-arm" end)}}]' \
+  "$CATALOG")"
+REPOS="$(jq -r '[.[].image.repositories[]] | join(" ")' <<<"$MATRIX")"
 [ -n "$REPOS" ] || { echo "::error ::no images selected"; exit 1; }
 echo "images: $REPOS"
 

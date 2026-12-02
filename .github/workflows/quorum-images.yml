@@ -77,6 +77,9 @@ env:
   UPSTREAM_API: repos/Vexa-ai/vexa
   # faster-whisper model baked into the CPU transcription image (small keeps pace on CPU).
   TRANSCRIPTION_MODEL_SIZE: small
+  # Model baked into the GPU transcription image: the realtime tier's base.en (hotwords keep
+  # the bot's name; float16 on the A10 beats every CPU option by an order of magnitude).
+  TRANSCRIPTION_GPU_MODEL_SIZE: base.en
 
 jobs:
   plan:
@@ -124,11 +127,10 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix:
-        image: ${{ fromJSON(needs.plan.outputs.matrix) }}
-        platform:
-          - { arch: amd64, platform: linux/amd64, runner: ubuntu-24.04 }
-          - { arch: arm64, platform: linux/arm64, runner: ubuntu-24.04-arm }
+      # One entry per (image, arch), planned by plan.sh from images.json: an image may list
+      # "platforms" to build fewer arches (transcription-gpu is amd64-only; the CUDA base image
+      # has no arm64 build we need). Every other image keeps both legs exactly as before.
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       SOURCE: ${{ needs.plan.outputs.source }}
       TAG: ${{ needs.plan.outputs.tag }}
@@ -162,6 +164,12 @@ jobs:
           cat "$SRC/${{ matrix.image.dockerfile }}" \
               .github/quorum/transcription-cpu.overlay.Dockerfile \
               > "$RUNNER_TEMP/transcription-cpu.Dockerfile"
+      - name: Compose the GPU transcription Dockerfile
+        if: matrix.image.kind == 'stt-gpu'
+        run: |
+          cat "$SRC/${{ matrix.image.dockerfile }}" \
+              .github/quorum/transcription-gpu.overlay.Dockerfile \
+              > "$RUNNER_TEMP/transcription-gpu.Dockerfile"
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -223,6 +231,24 @@ jobs:
             org.opencontainers.image.version=${{ env.VERSION }}
           outputs: type=image,name=${{ env.IMAGE_NS }}/vexa-transcription-cpu,push-by-digest=true,name-canonical=true,push=true
 
+      # ---- kind: stt-gpu (CUDA transcription, model baked in; amd64 only) ----
+      - name: Build vexa-transcription-gpu
+        id: stt-gpu
+        if: matrix.image.kind == 'stt-gpu'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ env.SRC }}
+          file: ${{ runner.temp }}/transcription-gpu.Dockerfile
+          platforms: ${{ matrix.platform.platform }}
+          provenance: false
+          build-args: |
+            MODEL_SIZE=${{ env.TRANSCRIPTION_GPU_MODEL_SIZE }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/hivecommons/vexa
+            org.opencontainers.image.revision=${{ env.SHA }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+          outputs: type=image,name=${{ env.IMAGE_NS }}/vexa-transcription-gpu,push-by-digest=true,name-canonical=true,push=true
+
       # ---- kind: plain (one Dockerfile; the control-plane images) ----
       - name: Build ${{ matrix.image.repository }}
         id: plain
@@ -249,6 +275,7 @@ jobs:
           D_ENV: ${{ steps.env.outputs.digest }}
           D_BOT: ${{ steps.bot.outputs.digest }}
           D_STT: ${{ steps.stt.outputs.digest }}
+          D_STT_GPU: ${{ steps.stt-gpu.outputs.digest }}
           D_PLAIN: ${{ steps.plain.outputs.digest }}
           REPO: ${{ matrix.image.repository }}
         run: |
@@ -257,6 +284,7 @@ jobs:
           case "$KIND" in
             bot)   printf 'vexa-meet-join-env %s %s\nvexa-bot %s %s\n' "$ARCH" "$D_ENV" "$ARCH" "$D_BOT" > "$out" ;;
             stt)   printf 'vexa-transcription-cpu %s %s\n' "$ARCH" "$D_STT" > "$out" ;;
+            stt-gpu) printf 'vexa-transcription-gpu %s %s\n' "$ARCH" "$D_STT_GPU" > "$out" ;;
             plain) printf '%s %s %s\n' "$REPO" "$ARCH" "$D_PLAIN" > "$out" ;;
           esac
           if awk 'NF != 3 || $3 !~ /^sha256:/ {bad=1} END {exit !bad}' "$out"; then
@@ -309,14 +337,16 @@ jobs:
           for img in $REPOS; do
             amd="$(awk -v i="$img" '$1==i && $2=="amd64" {print $3}' "$RUNNER_TEMP/all.txt")"
             arm="$(awk -v i="$img" '$1==i && $2=="arm64" {print $3}' "$RUNNER_TEMP/all.txt")"
-            if [ -z "$amd" ] || [ -z "$arm" ]; then echo "::error ::missing digest for $img"; exit 1; fi
+            if [ -z "$amd" ]; then echo "::error ::missing amd64 digest for $img"; exit 1; fi
+            # arm64 is optional: an image may be amd64-only (transcription-gpu, CUDA base).
             ref="$IMAGE_NS/$img"
             targs=(); for t in $TAGS; do targs+=(-t "$ref:$t"); done
-            docker buildx imagetools create "${targs[@]}" "$ref@$amd" "$ref@$arm"
+            sources=("$ref@$amd"); [ -z "$arm" ] || sources+=("$ref@$arm")
+            docker buildx imagetools create "${targs[@]}" "${sources[@]}"
             manifest="$(docker buildx imagetools inspect "$ref:$VERSION" --format '{{json .Manifest}}')"
             idx="$(jq -r .digest <<<"$manifest")"
             plats="$(jq -r '[.manifests[] | "\(.platform.os)/\(.platform.architecture)=\(.digest)"] | join(", ")' <<<"$manifest")"
-            if ! grep -q "linux/amd64=" <<<"$plats" || ! grep -q "linux/arm64=" <<<"$plats"; then
+            if ! grep -q "linux/amd64=" <<<"$plats" || { [ -n "$arm" ] && ! grep -q "linux/arm64=" <<<"$plats"; }; then
               echo "::error ::$img manifest lacks a platform: $plats"; exit 1
             fi
             echo "$ref:$VERSION@$idx  [$plats]"

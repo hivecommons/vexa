@@ -37,6 +37,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `quorum/plan.sh` | Resolves the source (release or main), image set, and image tags for a build |
 | `quorum/prepare-source.sh` | Materialises "upstream tag + our patches" into a build directory |
 | `quorum/transcription-cpu.overlay.Dockerfile` | Appended to upstream `Dockerfile.cpu`: bakes the Whisper model |
+| `quorum/transcription-gpu.overlay.Dockerfile` | Appended to upstream CUDA `Dockerfile`: bakes the realtime model for the GPU tier (amd64 only; `platforms` in `images.json` skips the arm64 leg) |
 | `quorum/upstream-sync.sh` | The merge logic used by the sync workflow |
 | `quorum/keep-our-workflows.sh` | Resets `.github/workflows/` to our main during a sync merge |
 | `quorum/disable-upstream-workflows.sh` | Safety net: disables every registered workflow whose file is not `quorum-*` |
@@ -48,7 +49,8 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 
 - `release` (default for dispatch, and what `quorum-upstream-sync.yml` dispatches for a new
   upstream release): upstream tag + our patches, below. Input `images`: `bot` (default:
-  vexa-meet-join-env, vexa-bot, vexa-transcription-cpu) or `all` (those plus the control plane).
+  vexa-meet-join-env, vexa-bot, vexa-transcription-cpu, vexa-transcription-gpu) or `all` (those
+  plus the control plane).
 - `main`: a commit of this fork as committed, no patching (input `ref`: a branch or SHA, default
   `main`). Always builds every image in `images.json`. A push to `main` (outside docs/, *.md and
   .github/) runs this for the pushed commit.

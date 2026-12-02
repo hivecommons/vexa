@@ -6,9 +6,10 @@
     "chart) and the dashboard (services/dashboard, a separate client with an unpinned base image)",
     "are not built; crm and signals are built although upstream publishes neither.",
     "kind: plain = one docker build; bot = vexa-meet-join-env then vexa-bot FROM it (two",
-    "repositories, one job); stt = Dockerfile.cpu + transcription-cpu.overlay.Dockerfile.",
-    "set: bot = the original three images (release-mode default); control = the chart's",
-    "control-plane images. source=main always builds every set."
+    "repositories, one job); stt = Dockerfile.cpu + transcription-cpu.overlay.Dockerfile;",
+    "stt-gpu = the CUDA Dockerfile + transcription-gpu.overlay.Dockerfile (amd64 only,",
+    "see platforms). set: bot = the original three images (release-mode default); control =",
+    "the chart's control-plane images. source=main always builds every set."
   ],
   "images": [
     { "name": "bot", "set": "bot", "kind": "bot", "repository": "vexa-bot",
@@ -17,6 +18,10 @@
     { "name": "transcription-cpu", "set": "bot", "kind": "stt", "repository": "vexa-transcription-cpu",
       "repositories": ["vexa-transcription-cpu"],
       "context": ".", "dockerfile": "core/meetings/services/transcription/Dockerfile.cpu", "free_disk": true },
+    { "name": "transcription-gpu", "set": "bot", "kind": "stt-gpu", "repository": "vexa-transcription-gpu",
+      "repositories": ["vexa-transcription-gpu"],
+      "context": ".", "dockerfile": "core/meetings/services/transcription/Dockerfile",
+      "free_disk": true, "platforms": ["amd64"] },
     { "name": "gateway", "set": "control", "kind": "plain", "repository": "vexa-gateway",
       "repositories": ["vexa-gateway"],
       "context": ".", "dockerfile": "core/gateway/services/gateway/Dockerfile" },
