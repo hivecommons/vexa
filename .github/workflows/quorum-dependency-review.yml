@@ -1,0 +1,74 @@
+# quorum-dependency-review (workflow name: dependency-review): the pull-request-time half of the
+# licence and advisory policy ADR-0004 records. Fails a PR that ADDS or CHANGES a runtime dependency
+# carrying a HIGH or CRITICAL advisory, or one licensed outside FINOS Categories A and B.
+# The `allow-licenses` list below is the pull-request-time copy of scripts/gates.mjs's classifier
+# (LICENSE_A / LICENSE_B), which is what security/known-advisories.md means by "FINOS Categories A
+# and B"; every entry here classifies A or B there. `allow-dependencies-licenses` carries the
+# reviewed per-package exceptions security/known-advisories.md documents (GitHub's detector misreads
+# a handful of declared licence expressions). Read-only except for the PR comment.
+# The file name must start with quorum-: the daily upstream sync disables every other workflow
+# (see .github/quorum/disable-upstream-workflows.sh).
+name: dependency-review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    name: dependency review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Reads GitHub's dependency graph for the base..head diff; no install, no build.
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
+          # Development-only dependencies are not shipped; a finding there is reviewed by hand.
+          fail-on-scopes: runtime
+          comment-summary-in-pr: on-failure
+          # FINOS Categories A and B (ADR-0004, which security/known-advisories.md cites), matching
+          # LICENSE_A/LICENSE_B in scripts/gates.mjs. Category X (GPL, LGPL, AGPL, SSPL, BSL, ...)
+          # is deliberately absent. Keep in sync with security/known-advisories.md.
+          allow-licenses: >-
+            Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Unlicense,
+            CC0-1.0, Python-2.0, PSF-2.0, Zlib, BlueOak-1.0.0,
+            MPL-1.1, MPL-2.0, EPL-1.0, EPL-2.0, CDDL-1.0, CDDL-1.1, OFL-1.1
+          # Reviewed exceptions from security/known-advisories.md ("Dependency review (pull
+          # requests)"). Each is a package whose DECLARED licence is Category A or B but whose
+          # detected expression is not: GitHub's detector reads PSF-2.0 as GPL-1.0-or-later, the
+          # json-schema disjunction as an AND, and the Unlicense's public-domain dedication as a
+          # second term. libvips behind sharp (LGPL-3.0-or-later) is Category X and stays only in
+          # services/dashboard, the retiring 0.10 client this line does not build (.gateignore).
+          allow-dependencies-licenses: >-
+            pkg:pypi/typing-extensions,
+            pkg:npm/json-schema,
+            pkg:npm/robust-predicates,
+            pkg:npm/%40img/sharp-libvips-darwin-arm64,
+            pkg:npm/%40img/sharp-libvips-darwin-x64,
+            pkg:npm/%40img/sharp-libvips-linux-arm,
+            pkg:npm/%40img/sharp-libvips-linux-arm64,
+            pkg:npm/%40img/sharp-libvips-linux-ppc64,
+            pkg:npm/%40img/sharp-libvips-linux-riscv64,
+            pkg:npm/%40img/sharp-libvips-linux-s390x,
+            pkg:npm/%40img/sharp-libvips-linux-x64,
+            pkg:npm/%40img/sharp-libvips-linuxmusl-arm64,
+            pkg:npm/%40img/sharp-libvips-linuxmusl-x64,
+            pkg:npm/%40img/sharp-wasm32,
+            pkg:npm/%40img/sharp-win32-arm64,
+            pkg:npm/%40img/sharp-win32-ia32,
+            pkg:npm/%40img/sharp-win32-x64
+          # No allow-ghsas: the advisories security/known-advisories.md lists for OSV (katex
+          # GHSA-238p-pmpm-9mq7, minimatch GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4,
+          # fast-xml-parser GHSA-474x-hrwr-fgx4) are Low or Medium, below fail-on-severity: high.

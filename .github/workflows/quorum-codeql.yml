@@ -1,0 +1,80 @@
+# quorum-codeql (workflow name: codeql): CodeQL static analysis for the TypeScript this fork patches
+# (the meeting bot, the mixed-pipeline / gmeet-pipeline / teams-capture modules and the browser-capture
+# packages the bot bundles). Build-mode none: the database is extracted from source, no install or build.
+# The path lists mirror quorum-ci.yml's package filter list (BOT_FILTER, MIXED_PIPELINE_FILTER,
+# GMEET_PIPELINE_FILTER, TEAMS_CAPTURE_FILTER and CAPTURE_PACKAGES) so the two workflows agree on what
+# "the TypeScript this fork patches" is; analysis is scoped the same way, not just the trigger.
+# Results upload as SARIF to the Security tab (security-events: write).
+# The file name must start with quorum-: the daily upstream sync disables every other workflow
+# (see .github/quorum/disable-upstream-workflows.sh).
+name: codeql
+
+on:
+  pull_request:
+    paths:
+      - "core/meetings/services/bot/**"
+      - "core/meetings/modules/mixed-pipeline/**"
+      - "core/meetings/modules/gmeet-pipeline/**"
+      - "core/meetings/modules/teams-capture/**"
+      - "core/meetings/modules/capture-codec/**"
+      - "core/meetings/modules/gmeet-capture/**"
+      - "core/meetings/modules/mixed-capture-core/**"
+      - "core/meetings/modules/record-chunker/**"
+      - "core/meetings/modules/jitsi-capture/**"
+      - "core/meetings/modules/zoom-capture/**"
+  push:
+    branches: [main]
+    paths:
+      - "core/meetings/services/bot/**"
+      - "core/meetings/modules/mixed-pipeline/**"
+      - "core/meetings/modules/gmeet-pipeline/**"
+      - "core/meetings/modules/teams-capture/**"
+      - "core/meetings/modules/capture-codec/**"
+      - "core/meetings/modules/gmeet-capture/**"
+      - "core/meetings/modules/mixed-capture-core/**"
+      - "core/meetings/modules/record-chunker/**"
+      - "core/meetings/modules/jitsi-capture/**"
+      - "core/meetings/modules/zoom-capture/**"
+  schedule:
+    # Weekly, Monday 06:29 UTC: re-analyse the current main with the latest query packs.
+    - cron: "29 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: analyze javascript-typescript
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3.39.5
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          # Same directories as the trigger filters above: CodeQL analyses only the TypeScript the
+          # fork patches, so a scheduled run does not report on upstream code we do not maintain.
+          config: |
+            paths:
+              - core/meetings/services/bot
+              - core/meetings/modules/mixed-pipeline
+              - core/meetings/modules/gmeet-pipeline
+              - core/meetings/modules/teams-capture
+              - core/meetings/modules/capture-codec
+              - core/meetings/modules/gmeet-capture
+              - core/meetings/modules/mixed-capture-core
+              - core/meetings/modules/record-chunker
+              - core/meetings/modules/jitsi-capture
+              - core/meetings/modules/zoom-capture
+      - uses: github/codeql-action/analyze@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3.39.5
+        with:
+          category: /language:javascript-typescript
