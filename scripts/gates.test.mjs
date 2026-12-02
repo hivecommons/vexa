@@ -638,7 +638,7 @@ test("licenses RED: a categoryB row may not hold an LGPL licence", () => {
 });
 
 test("licenses RED: dependency review may not allow a licence the classifier calls Cat X", () => {
-  const r = withEdited(".github/workflows/dependency-review.yml", "            0BSD,\n",
+  const r = withEdited(".github/workflows/quorum-dependency-review.yml", "            0BSD,\n",
     "            0BSD,\n            LGPL-3.0-only,\n", () => runGate("licenses"));
   assert.equal(r.green, false, "dependency review admitted LGPL and the gate stayed green");
   assert.match(r.out, /dependency-review\.yml allows LGPL-3\.0-only, which this classifier puts in Cat X/);

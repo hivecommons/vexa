@@ -3,8 +3,7 @@
 # that Vexa cannot patch, scoped by package URL to the package it was found in, with the reason and an expiry:
 # on that date the finding fails the scan again and is re-read. Produced from a Trivy 0.74.0 scan on
 # 2026-10-10; security/known-advisories.md carries the reasoning. Never used for Vexa's own images.
-# NOTE: no Trivy workflow currently runs this allow file in this fork (see hivecommons/quorum#90);
-# this is a historical snapshot, kept ready for when a quorum-* equivalent lands.
+# Enforced by .github/workflows/quorum-image-cve-scan.yml.
 vulnerabilities:
   - id: CVE-2024-47867
     purls:

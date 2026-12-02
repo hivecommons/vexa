@@ -1,0 +1,72 @@
+# quorum-codeql (workflow name: codeql): CodeQL for the TypeScript this fork patches (the bot and the capture/pipeline
+# modules quorum-ci.yml builds) and for the workflow files themselves. security-extended queries, no build needed.
+# SARIF is written as an artifact and summarised in the job summary; it is not uploaded to the Security tab, because
+# GitHub rejects advanced-setup uploads while default setup is enabled. Set CODEQL_UPLOAD to "always" after switching.
+# The file name must start with quorum-: the daily upstream sync disables every other workflow.
+name: codeql
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CODEQL_UPLOAD: never
+
+jobs:
+  analyze:
+    name: analyze (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@1c5b675653bb5c22dbe9b12b556ec555138e09fd # v4.38.1
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@1c5b675653bb5c22dbe9b12b556ec555138e09fd # v4.38.1
+        with:
+          category: /language:${{ matrix.language }}
+          upload: ${{ env.CODEQL_UPLOAD }}
+          output: sarif-results
+      - name: Summarise results
+        if: always()
+        env:
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          shopt -s nullglob
+          files=(sarif-results/*.sarif)
+          if [ ${#files[@]} -eq 0 ]; then echo "no SARIF written" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          {
+            echo "### CodeQL ($LANGUAGE)"
+            jq -r '[.runs[].results[]?.level // "warning"] | group_by(.) | map("- \(.[0]): \(length)") | .[]' "${files[@]}"
+            echo
+            jq -r '.runs[] as $r | $r.results[]? | "- \(.level // "warning") \(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)"' "${files[@]}" | sed -n "1,200p"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: codeql-${{ matrix.language }}
+          path: sarif-results
+          if-no-files-found: ignore

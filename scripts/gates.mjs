@@ -495,7 +495,7 @@ function gateEvalBaseline() {
 // (baked apt packages + pinned container images). The categories are FINOS's own list
 // (community.finos.org, "License Categories"): LGPL is Category X there, beside GPL and AGPL, and CDDL
 // and OFL are Category B. Cat X is also where Redis ≥7.4's RSALv2/SSPLv1 lands — the exact class #653
-// keeps out of our images. `.github/workflows/dependency-review.yml`'s allow-list is held to this
+// keeps out of our images. `.github/workflows/quorum-dependency-review.yml`'s allow-list is held to this
 // classifier by scripts/gates.test.mjs: every licence it allows must classify A or B here.
 const LICENSE_A = [/^MIT/, /^Apache-2\.0/i, /^BSD\b/, /^BSD-/, /^ISC/, /^0BSD/, /^Unlicense/, /^CC0-/, /^CC-BY-/, /^Python-2\.0/, /^PSF-2\.0$/, /^PostgreSQL$/i, /^BlueOak/, /^Zlib/i, /^MIT-0/, /^WTFPL/i];
 const LICENSE_B = [/^MPL/i, /^EPL/i, /^CDDL/i, /^OFL-/i, /^SIL OPEN FONT LICENSE/i];   // weak copyleft — needs a logged exception
@@ -533,9 +533,9 @@ function classifyLicense(lic) {
   return cats.includes("A") ? "A" : cats.includes("B") ? "B" : cats.includes("X") ? "X" : "?";
 }
 
-// Every licence `.github/workflows/dependency-review.yml` allows, classified here. → error strings.
+// Every licence `.github/workflows/quorum-dependency-review.yml` allows, classified here. → error strings.
 function dependencyReviewDrift(root) {
-  const wf = join(root, ".github", "workflows", "dependency-review.yml");
+  const wf = join(root, ".github", "workflows", "quorum-dependency-review.yml");
   if (!existsSync(wf)) return [];
   const m = readFileSync(wf, "utf8").match(/^\s*allow-licenses:\s*>-?\s*\n((?:[ \t]+[^\s#][^\n]*\n?)+)/m);
   if (!m) return [`${rel(wf)}: no \`allow-licenses\` list found — the gate cannot hold it to the classifier`];
