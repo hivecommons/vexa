@@ -979,8 +979,8 @@ vulnerabilities:
     expired_at: 2026-12-31
   - id: CVE-2026-85091
     purls:
-      - "pkg:deb/debian/zlib1g@1:1.3.dfsg+really1.3.1-1+b1"
-    statement: "python:3.10-slim (base of the CPU transcription image, which the operator builds; Vexa publishes no transcription image). Debian packages (apt, libzstd1, zlib1g), in addition to the wheel and jaraco.context packaging tools already accepted here; the operator's build inherits them. Taken with the transcription image decision (S72)."
+      - "pkg:deb/debian/zlib1g@1.3.dfsg+really1.3.1-1+b1"
+    statement: "python:3.10-slim (base of the CPU transcription image, which the operator builds; Vexa publishes no transcription image). Debian packages (apt, libzstd1, zlib1g), in addition to the wheel and jaraco.context packaging tools already accepted here; the operator's build inherits them. Taken with the transcription image decision (S72). The purl version drops the Debian epoch prefix ('1:'): Trivy's own generated purl carries the epoch as a separate query qualifier, not inside the version segment, so a leading '1:' here never matches."
     expired_at: 2026-12-31
   - id: CVE-2026-109518
     purls:
@@ -1015,7 +1015,8 @@ vulnerabilities:
   - id: CVE-2026-107891
     purls:
       - "pkg:apk/alpine/musl@1.2.6-r2"
-    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). Alpine packages in the base image, with no newer build at this digest yet; clears when the pin moves."
+      - "pkg:apk/alpine/musl-utils@1.2.6-r2"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). Alpine packages in the base image, with no newer build at this digest yet; clears when the pin moves. musl-utils is musl's own sub-package, split from the musl purl above (same advisory, same fixed version)."
     expired_at: 2026-12-31
   - id: CVE-2026-107494
     purls:
