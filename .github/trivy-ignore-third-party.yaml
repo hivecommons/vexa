@@ -2,8 +2,11 @@
 # (.github/workflows/quorum-image-cve-scan.yml, list from scripts/pinned-images.mjs). Each entry is a
 # fixed CRITICAL/HIGH advisory inside an upstream image that Vexa cannot patch, scoped by package URL
 # to the package it was found in, with the reason and an expiry: on that date the finding fails the
-# scan again and is re-read. Produced from a Trivy 0.74.0 scan on 2026-10-10, updated 2026-12-02;
-# security/known-advisories.md
+# scan again and is re-read. Produced from a Trivy 0.74.0 scan on 2026-10-10, updated 2026-12-02, and
+# 2026-12-02 again: newly published advisories against the digests pinned earlier that day (OpenSSL,
+# busybox/ssl_client, apt/libapt-pkg, PostgreSQL client libraries in edoburu/pgbouncer, libxml2 in
+# postgres:17-alpine, node-tar at the refreshed node:22-trixie-slim digest), none with a newer digest
+# published yet; security/known-advisories.md
 # carries the reasoning. Never used for Vexa's own images.
 vulnerabilities:
   - id: CVE-2024-47867
@@ -978,4 +981,457 @@ vulnerabilities:
     purls:
       - "pkg:deb/debian/zlib1g@1:1.3.dfsg+really1.3.1-1+b1"
     statement: "python:3.10-slim (base of the CPU transcription image, which the operator builds; Vexa publishes no transcription image). Debian packages (apt, libzstd1, zlib1g), in addition to the wheel and jaraco.context packaging tools already accepted here; the operator's build inherits them. Taken with the transcription image decision (S72)."
+    expired_at: 2026-12-31
+  - id: CVE-2026-109518
+    purls:
+      - "pkg:deb/ubuntu/libapt-pkg6.0@2.4.11"
+    statement: "apt across four pinned images, all operator-pulled bases with no newer build published at their pinned tag/digest: fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar), mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot), nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04 and python:3.10-slim (bases of the operator-built GPU and CPU transcription images; Vexa publishes no transcription image, part of the transcription image decision S72). Clears on each image's next rebuild."
+    expired_at: 2026-12-31
+  - id: CVE-2026-109518
+    purls:
+      - "pkg:deb/ubuntu/libapt-pkg6.0@2.4.13"
+    statement: "apt across four pinned images, all operator-pulled bases with no newer build published at their pinned tag/digest: fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar), mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot), nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04 and python:3.10-slim (bases of the operator-built GPU and CPU transcription images; Vexa publishes no transcription image, part of the transcription image decision S72). Clears on each image's next rebuild."
+    expired_at: 2026-12-31
+  - id: CVE-2026-109518
+    purls:
+      - "pkg:deb/ubuntu/libapt-pkg6.0t64@2.8.3"
+    statement: "apt across four pinned images, all operator-pulled bases with no newer build published at their pinned tag/digest: fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar), mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot), nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04 and python:3.10-slim (bases of the operator-built GPU and CPU transcription images; Vexa publishes no transcription image, part of the transcription image decision S72). Clears on each image's next rebuild."
+    expired_at: 2026-12-31
+  - id: CVE-2026-109518
+    purls:
+      - "pkg:deb/debian/libapt-pkg7.0@3.0.3"
+    statement: "apt across four pinned images, all operator-pulled bases with no newer build published at their pinned tag/digest: fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar), mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot), nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04 and python:3.10-slim (bases of the operator-built GPU and CPU transcription images; Vexa publishes no transcription image, part of the transcription image decision S72). Clears on each image's next rebuild."
+    expired_at: 2026-12-31
+  - id: CVE-2026-111943
+    purls:
+      - "pkg:apk/wolfi/py3-pip-wheel@26.2.2-r0"
+    statement: "litellm/litellm v1.103.9 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Additional Wolfi system packages and Python application dependencies inside LiteLLM's own image, frozen with the same v1.103 pin as the filelock finding above: v1.104 and later refuse to start without a master key, which this stateless shim deliberately does not set (deploy/compose/llm-shim/README.md). These clear when that pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-85091
+    purls:
+      - "pkg:apk/alpine/zlib@1.3.2-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). Alpine packages in the base image, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-107891
+    purls:
+      - "pkg:apk/alpine/musl@1.2.6-r2"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). Alpine packages in the base image, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-107494
+    purls:
+      - "pkg:apk/wolfi/openssl-4.0-libcrypto@4.0.3-r8"
+      - "pkg:apk/wolfi/openssl-4.0-libssl@4.0.3-r8"
+      - "pkg:apk/alpine/libssl3@3.5.9-r0"
+      - "pkg:apk/alpine/libcrypto3@3.5.9-r1"
+      - "pkg:apk/alpine/libssl3@3.5.9-r1"
+      - "pkg:apk/alpine/libcrypto3@3.5.8-r0"
+      - "pkg:apk/alpine/libssl3@3.5.8-r0"
+      - "pkg:apk/alpine/openssl@3.5.9-r0"
+    statement: "OpenSSL across the Alpine- and Wolfi-based pinned images with no newer build yet: litellm/litellm v1.103.9 (openssl-4.0, llm-shim, off by default), livekit/livekit-server v1.13.11 (libssl3, the latest release, 2026-10-25), nginx:alpine-slim, edoburu/pgbouncer:latest, postgres:17-alpine, valkey/valkey:8-alpine and versity/versitygw v1.11.0 (the latest release). Each pin moves when a new build is published."
+    expired_at: 2026-12-31
+  - id: CVE-2026-124709
+    purls:
+      - "pkg:apk/wolfi/openssl-4.0-libcrypto@4.0.3-r8"
+      - "pkg:apk/wolfi/openssl-4.0-libssl@4.0.3-r8"
+      - "pkg:apk/alpine/libssl3@3.5.9-r0"
+      - "pkg:apk/alpine/libcrypto3@3.5.9-r1"
+      - "pkg:apk/alpine/libssl3@3.5.9-r1"
+      - "pkg:apk/alpine/libcrypto3@3.5.8-r0"
+      - "pkg:apk/alpine/libssl3@3.5.8-r0"
+      - "pkg:apk/alpine/openssl@3.5.9-r0"
+    statement: "OpenSSL across the Alpine- and Wolfi-based pinned images with no newer build yet: litellm/litellm v1.103.9 (openssl-4.0, llm-shim, off by default), livekit/livekit-server v1.13.11 (libssl3, the latest release, 2026-10-25), nginx:alpine-slim, edoburu/pgbouncer:latest, postgres:17-alpine, valkey/valkey:8-alpine and versity/versitygw v1.11.0 (the latest release). Each pin moves when a new build is published."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140044
+    purls:
+      - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
+      - "pkg:apk/alpine/ssl_client@1.37.0-r31"
+    statement: "busybox (ssl_client, busybox-binsh) across six pinned Alpine images with no newer build yet: livekit/livekit-server v1.13.11 (the latest release, 2026-10-25), nginx:alpine-slim, edoburu/pgbouncer:latest, postgres:17-alpine, valkey/valkey:8-alpine and versity/versitygw v1.11.0 (the latest release). Each pin moves when a new build is published."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116304
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116306
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116307
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116309
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116313
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116314
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116315
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116316
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116317
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116318
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116319
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116320
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116323
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116325
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116326
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116328
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116329
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116330
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116331
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116332
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116335
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116336
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120139
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120141
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120142
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120143
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120144
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120145
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120147
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120148
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120149
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120150
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120151
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-120153
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-14661
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-18447
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-6460
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-6467
+    purls:
+      - "pkg:apk/alpine/libpq@18.6-r0"
+      - "pkg:apk/alpine/postgresql18-client@18.6-r0"
+    statement: "edoburu/pgbouncer:latest, pinned by digest (Compose and Helm's connection pooler). PostgreSQL client libraries (libpq, postgresql18-client) bundled in the Alpine base at 18.6-r0, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-11979
+    purls:
+      - "pkg:apk/alpine/libxml2@2.13.9-r2"
+    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-86138
+    purls:
+      - "pkg:apk/alpine/libxml2@2.13.9-r2"
+    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-86139
+    purls:
+      - "pkg:apk/alpine/libxml2@2.13.9-r2"
+    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-86140
+    purls:
+      - "pkg:apk/alpine/libxml2@2.13.9-r2"
+    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-86142
+    purls:
+      - "pkg:apk/alpine/libxml2@2.13.9-r2"
+    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-86143
+    purls:
+      - "pkg:apk/alpine/libxml2@2.13.9-r2"
+    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-86144
+    purls:
+      - "pkg:apk/alpine/libxml2@2.13.9-r2"
+    statement: "postgres:17-alpine (Compose and Helm database). Alpine's libxml2, bundled in the base image at 2.13.9-r2, with no newer build at this digest yet; clears when the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140234
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140235
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140236
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140238
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140239
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140240
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140241
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140242
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140244
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140245
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140246
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140247
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140248
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140249
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140250
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140251
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140252
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140234
+    purls:
+      - "pkg:npm/tar@7.4.3"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140236
+    purls:
+      - "pkg:npm/tar@7.4.3"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140238
+    purls:
+      - "pkg:npm/tar@7.4.3"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140239
+    purls:
+      - "pkg:npm/tar@7.4.3"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140240
+    purls:
+      - "pkg:npm/tar@7.4.3"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140244
+    purls:
+      - "pkg:npm/tar@7.4.3"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140246
+    purls:
+      - "pkg:npm/tar@7.4.3"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140247
+    purls:
+      - "pkg:npm/tar@7.4.3"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
     expired_at: 2026-12-31

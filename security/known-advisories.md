@@ -77,3 +77,14 @@ surfaced on the six images below that had no newer digest or an incompatible new
 | `nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04` | Base of the operator-built GPU transcription image | Ubuntu 22.04 OpenSSL, GnuPG and `apt` | As above; moving the CUDA base is part of the transcription image decision (S72). |
 
 `valkey/valkey`, `edoburu/pgbouncer`, `searxng/searxng` and `python:3.12-slim` (the base of every Python service image) had no fixed CRITICAL or HIGH finding. `versity/versitygw:v1.11.0` (built with Go 1.27.3) and `searxng/searxng:2026.10.24-ef0ec03da` scanned the same on 2026-12-02; they replace v1.9.0, which still carried CVE-2026-111943, and 2026.9.5, which carried `certifi` GHSA-6q48-6c7w-9gw2.
+
+Later the same day, re-running the scan against those digests (a newer Trivy database) surfaced further fixed
+findings, none with a newer digest published yet: OpenSSL (`libssl3`/`libcrypto3`/`openssl`) across
+`livekit/livekit-server`, `nginx:alpine-slim`, `edoburu/pgbouncer`, `postgres:17-alpine`, `valkey/valkey` and
+`versity/versitygw`; `busybox` (`busybox-binsh`, `ssl_client`) across the same six Alpine images; `libapt-pkg`
+(the shared-library split of `apt`) on `nvidia/cuda`, `fedirz/faster-whisper-server`,
+`mcr.microsoft.com/playwright` and `python:3.10-slim`; PostgreSQL client libraries `libpq` and
+`postgresql18-client` bundled in `edoburu/pgbouncer`; `libxml2` in `postgres:17-alpine`; and `zlib`/`musl` in
+`edoburu/pgbouncer`. `node:22-trixie-slim`'s refreshed digest also carries a newer bundled npm `tar` (7.5.22,
+up from 6.2.1), which newly fails on the same node-tar advisories `mcr.microsoft.com/playwright`'s own bundled
+`tar` (7.4.3) already carries; both are accepted under the existing npm reasoning above.
