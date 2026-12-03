@@ -8,7 +8,7 @@
 # sealed contracts (transcript.v1 / workspace.v1 / unit.v1 / …) are loaded BY PATH at import; those frozen
 # files are vendored under /app so the walk-up resolves repo_root == /app.
 # python:3.12-slim (Debian 13), pinned by digest; uv past its advisories (fixed in 0.11.15).
-FROM python:3.12-slim@sha256:05cda9777409a9c3ffddd94a4c476b79f0769a0b4857f0c7ed9226b6800b0d6f
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 RUN pip install --no-cache-dir uv==0.11.33
 
@@ -33,9 +33,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # pinned CLI declares engines.node >= 22.
 # Node comes from the official image, pinned by digest (the same one clients/terminal builds on), not
 # from a remote setup script run as root.
-COPY --from=node:22-trixie-slim@sha256:154ba2f4d6fec323d28e4f4bb86bba4677f1223391a1979cf521304e03a98dfa \
+COPY --from=node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 \
      /usr/local/bin/node /usr/local/bin/node
-COPY --from=node:22-trixie-slim@sha256:154ba2f4d6fec323d28e4f4bb86bba4677f1223391a1979cf521304e03a98dfa \
+COPY --from=node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 \
      /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \

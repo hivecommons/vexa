@@ -15,3 +15,8 @@ reason = "fast-xml-parser 5.7.3, fixed in 5.12.0. Dev-only transitive; parent pi
 id = "GHSA-c859-jr93-m5j4"
 ignoreUntil = 2027-01-25
 reason = "minimatch 10.2.6 (MEDIUM, 5.4), fixed in 11.0.8 (a major). Same dev-only transitive path as GHSA-g3hv-75wg-m249 (@typescript-eslint/typescript-estree via eslint-config-next, requires ^10.2.2), run at lint time over the repository's own globs; not in the dashboard image. Revisit when upstream bumps."
+
+[[IgnoredVulns]]
+id = "GHSA-7cfw-w2rf-f3jc"
+ignoreUntil = 2027-01-25
+reason = "fast-xml-parser 5.7.3 (quadratic-time attribute scan, <= 5.12.0, fixed in 5.12.1). Same dev-only transitive path as GHSA-474x-hrwr-fgx4 (@aws-sdk/xml-builder 3.972.24 via @aws-sdk/core pins it to 5.7.3); not in the dashboard image, and nothing here calls XMLValidator/XMLParser on attacker-controlled input. Revisit when the AWS SDK is bumped."
