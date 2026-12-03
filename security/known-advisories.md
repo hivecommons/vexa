@@ -13,11 +13,21 @@ file beside each lockfile.
 
 | Advisory | Package | Severity | Why it is accepted | Review by |
 |---|---|---|---|---|
-| [GHSA-238p-pmpm-9mq7](https://osv.dev/GHSA-238p-pmpm-9mq7) | `katex` 0.16.47 | Low | A trust bypass that needs prototype pollution to exist already. Reached through `mermaid` in the terminal's diagram rendering; the fix (0.18.2) is outside mermaid 11's `^0.16` range. | 2026-12-31 |
 | [GHSA-g3hv-75wg-m249](https://osv.dev/GHSA-g3hv-75wg-m249) | `minimatch` 10.2.6 (`services/dashboard`) | Medium | Fixed only in 11.0.1, a major outside its parent's range: a dev-only transitive dependency of `@typescript-eslint/typescript-estree` (through `eslint-config-next` → `typescript-eslint`), which requires `minimatch ^10.2.2`. Run at lint time over the repository's own globs; not in the dashboard image. Revisit when upstream bumps. | 2027-01-25 |
 | [GHSA-474x-hrwr-fgx4](https://osv.dev/GHSA-474x-hrwr-fgx4) | `fast-xml-parser` 5.7.3 (`services/dashboard`) | Low | Fixed in 5.12.0, which its parent does not admit: a dev-only transitive dependency pinned exactly to 5.7.3 by `@aws-sdk/xml-builder` 3.972.24 (through `@aws-sdk/core`). Later `@aws-sdk/xml-builder` releases drop `fast-xml-parser`, so this clears with the next AWS SDK bump. Not in the dashboard image. | 2027-01-25 |
 | [GHSA-c859-jr93-m5j4](https://osv.dev/GHSA-c859-jr93-m5j4) | `minimatch` 10.2.6 (`services/dashboard`) | Medium | Fixed in 11.0.8, a major outside its parent's range: the same dev-only transitive path as GHSA-g3hv-75wg-m249 above. Run at lint time; not in the dashboard image. | 2027-01-25 |
 | [GHSA-7cfw-w2rf-f3jc](https://osv.dev/GHSA-7cfw-w2rf-f3jc) | `fast-xml-parser` 5.7.3 (`services/dashboard`) | Low | Quadratic-time attribute scan, fixed in 5.12.1: the same dev-only transitive path as GHSA-474x-hrwr-fgx4 above (pinned to 5.7.3 by `@aws-sdk/xml-builder`). Not in the dashboard image, and nothing here calls the parser on attacker-controlled input. | 2027-01-25 |
+
+### katex (the advisory this issue closed)
+
+[GHSA-238p-pmpm-9mq7](https://osv.dev/GHSA-238p-pmpm-9mq7) (prototype pollution through settings) was
+open against `katex` 0.16.47, reached through `mermaid` in the terminal's diagram rendering. Both
+`pnpm-workspace.yaml` and `clients/terminal/package.json` now carry a `katex@<0.18.2` override to
+`>=0.18.2 <0.18.11`, so the trees resolve to 0.18.10 and no advisory is open against it. The override
+crosses the dependent's major deliberately: mermaid 11 declares `katex ^0.16.47`, but mermaid 12.2.0+
+itself depends on `katex ^0.18.0` and calls the same `renderToString` options, so the cross-major jump is
+the smaller, reversible change versus mermaid's 11→12 breaking release. The upper bound excludes 0.18.11,
+which upstream published by mistake and deprecated. See [hivecommons/quorum#104](https://github.com/hivecommons/quorum/issues/104).
 
 ### adm-zip (the advisory the report left open)
 

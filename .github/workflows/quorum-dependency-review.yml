@@ -69,6 +69,6 @@ jobs:
             pkg:npm/%40img/sharp-win32-arm64,
             pkg:npm/%40img/sharp-win32-ia32,
             pkg:npm/%40img/sharp-win32-x64
-          # No allow-ghsas: the advisories security/known-advisories.md lists for OSV (katex
-          # GHSA-238p-pmpm-9mq7, minimatch GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4,
-          # fast-xml-parser GHSA-474x-hrwr-fgx4) are Low or Medium, below fail-on-severity: high.
+          # No allow-ghsas: the advisories security/known-advisories.md lists for OSV (minimatch
+          # GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4, fast-xml-parser GHSA-474x-hrwr-fgx4) are
+          # Low or Medium, below fail-on-severity: high.

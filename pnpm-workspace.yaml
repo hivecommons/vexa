@@ -71,3 +71,14 @@ overrides:
   # and a SAFE_FOR_TEMPLATES bypass (GHSA-cg2g-xh64-v4q7). Enters via mermaid in the terminal's
   # diagram rendering. Taken under Apache-2.0 of its (MPL-2.0 OR Apache-2.0) licence.
   "dompurify@<3.4.17": "^3.4.17"
+  # katex <0.18.2: GHSA-238p-pmpm-9mq7 (prototype pollution through settings). Enters via mermaid in
+  # the terminal's diagram rendering; mermaid 11 declares ^0.16.47 and, being a 0.x package, its
+  # caret cannot reach 0.18. This is the one override here that crosses the dependent's major: it is
+  # taken deliberately, because mermaid 12.2.0+ itself depends on `katex ^0.18.0` and calls the same
+  # `renderToString(throwOnError, displayMode, output)` surface this range now serves (mermaid
+  # 11.17.2's katex call site is unchanged in 12.2.0). Bumping mermaid across its 11→12 breaking
+  # release (ES2024, new default layout/theme) to get the same result was rejected as the larger,
+  # less reversible change. The upper bound excludes 0.18.11, which was published by mistake and
+  # deprecated upstream ("Accidentally published with breaking changes. Use 0.19.0 instead."), so the
+  # range resolves to 0.18.10 — the newest 0.18.x that is neither the vulnerable nor the broken build.
+  "katex@<0.18.2": ">=0.18.2 <0.18.11"
