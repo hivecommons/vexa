@@ -17,6 +17,7 @@ exercises:
   `expires_in` in body or query; an invalid scope → 422. A JSON body with unknown fields
   is refused (422) — never silently dropped (#922).
 """
+import asyncio
 import hmac
 import logging
 import os
@@ -40,6 +41,7 @@ from ..schema.models import (APIToken, Meeting, MeetingSession, PersonPhoto, Pla
 from ..token_scope import VALID_SCOPES, generate_prefixed_token
 from .. import obs
 from .db import get_db
+from . import db as db_mod
 from . import events as events_mod
 from . import person_settings as person_settings_mod
 from . import notification_policy as notification_policy_mod
@@ -608,6 +610,22 @@ def create_app() -> FastAPI:
     # live Postgres, matching the long-running-service health contract {status:"ok", service}.
     @app.get("/health")
     async def health():
+        return {"status": "ok", "service": "admin-api"}
+
+    # --- readiness probe: the database every authenticated request needs (token validation
+    # included) answers. 503 while it does not, so an orchestrator stops routing to a pod that
+    # would fail every call; /health stays liveness so a database outage never restarts the pod.
+    @app.get("/ready")
+    async def ready():
+        from sqlalchemy import text
+
+        try:
+            async with asyncio.timeout(3):
+                async with db_mod.session() as s:
+                    await s.execute(text("SELECT 1"))
+        except Exception:  # noqa: BLE001 - any failure means unready, never a crashed probe
+            return JSONResponse({"status": "unavailable", "reason": "database_unavailable",
+                                 "service": "admin-api"}, status_code=503)
         return {"status": "ok", "service": "admin-api"}
 
     # --- admin tier: user + token CRUD ---

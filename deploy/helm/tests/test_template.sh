@@ -1407,6 +1407,10 @@ else echo "  FAIL: flows-api ingress under the default-deny"; fail=1; fi
 broker="$(awk '/deployment-credential-broker.yaml/{f=1} f{print} f&&/^---/{exit}' <<< "$RENDER")"
 if grep -A2 'readinessProbe:' <<< "$broker" | has 'path: /ready'; then echo "  OK: the broker's readiness is /ready"
 else echo "  FAIL: the broker's readinessProbe is not /ready"; fail=1; fi
+# admin-api answers readiness on /ready (503 while its database does not), liveness on /health.
+admin="$(awk '/deployment-admin-api.yaml/{f=1} f{print} f&&/^---/{exit}' <<< "$RENDER")"
+if grep -A2 'readinessProbe:' <<< "$admin" | has 'path: /ready'; then echo "  OK: admin-api's readiness is /ready"
+else echo "  FAIL: admin-api's readinessProbe is not /ready"; fail=1; fi
 # Every generated secret has a way to stay put under a template-only render (GitOps): an existing
 # Secret the chart reads instead of generating.
 dbx="$(helm template vexa "$CHART" -n vexa -f "$CHART/values-test.yaml" --set database.existingSecret=my-db)"
