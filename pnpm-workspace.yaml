@@ -71,3 +71,11 @@ overrides:
   # and a SAFE_FOR_TEMPLATES bypass (GHSA-cg2g-xh64-v4q7). Enters via mermaid in the terminal's
   # diagram rendering. Taken under Apache-2.0 of its (MPL-2.0 OR Apache-2.0) licence.
   "dompurify@<3.4.17": "^3.4.17"
+  # katex <0.18.2: GHSA-238p-pmpm-9mq7 (a trust bypass that needs prototype pollution to exist
+  # already). Enters via mermaid in the terminal's diagram rendering. The one floor here that crosses
+  # a pre-1.0 "major": mermaid 11 asks for ^0.16, and no 0.16.x carries the fix. 0.17 and 0.18 break
+  # only the internal __defineFunction API and KaTeX's CSS class names, neither of which mermaid's
+  # renderToString call or the terminal (MathML output, no katex.css) reads. Pinned to 0.18.10:
+  # 0.18.11 is deprecated upstream (it shipped 0.19's `strict` change by accident), and 0.19 is the
+  # next pre-1.0 major. Drop this when mermaid's own range reaches 0.18.2.
+  "katex@<0.18.2": "0.18.10"
