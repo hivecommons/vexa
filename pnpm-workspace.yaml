@@ -68,9 +68,10 @@ overrides:
   # Enters via postcss (next, tailwind) and css-tree (jsdom).
   "source-map-js@<1.2.2": "^1.2.2"
   # dompurify <3.5.0: two IN_PLACE sanitiser bypasses (GHSA-6688-9rhm-gjv2, GHSA-p98j-92pf-mc4p),
-  # a SAFE_FOR_TEMPLATES bypass (GHSA-cg2g-xh64-v4q7) and a further SAFE_FOR_TEMPLATES bypass via
-  # nested <form> reassembly on reparse (GHSA-hrxw-jjj6-2g2j). Enters via mermaid in the terminal's
-  # diagram rendering. Taken under Apache-2.0 of its (MPL-2.0 OR Apache-2.0) licence.
+  # a SAFE_FOR_TEMPLATES bypass (GHSA-cg2g-xh64-v4q7), a further SAFE_FOR_TEMPLATES bypass fixed
+  # in 3.4.18 (GHSA-qm7q-q8h9-jg8q), and a further SAFE_FOR_TEMPLATES bypass via nested <form>
+  # reassembly on reparse (GHSA-hrxw-jjj6-2g2j). Enters via mermaid in the terminal's diagram
+  # rendering. Taken under Apache-2.0 of its (MPL-2.0 OR Apache-2.0) licence.
   "dompurify@<3.5.0": "^3.5.1"
   # katex <0.18.2: GHSA-238p-pmpm-9mq7 (a trust bypass that needs prototype pollution to exist
   # already). Enters via mermaid in the terminal's diagram rendering. The one floor here that crosses
