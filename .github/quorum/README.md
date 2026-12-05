@@ -62,13 +62,15 @@ The image catalog (`images.json`) follows upstream's release build plan
 (`node release/candidate-image-map.mjs emit-build-plan - <sha>`): bot, bot base, CPU
 transcription, gateway, admin-api, meeting-api, runtime, mcp, agent-api, agent-worker,
 credential-broker, flows, terminal, crm, signals. Not built: vexa-lite (not used by the Helm
-chart) and the dashboard (`services/dashboard`, a separate client with an unpinned base image).
+chart) and the dashboard (`services/dashboard`, a separate client).
 When upstream adds an image to its build plan, add it to `images.json`.
 
 Each image x arch builds on a native runner (`ubuntu-24.04`, `ubuntu-24.04-arm`) and pushes by
-digest; the publish job makes one manifest list per image and fails unless both linux/amd64 and
-linux/arm64 are in it. The run's step summary and its `digests` artifact (`digests.json`) list
-every image's index digest and per-platform digests.
+digest. An image builds for linux/amd64 and linux/arm64 unless its `platforms` list in
+`images.json` says otherwise (`vexa-transcription-gpu` is amd64 only). The publish job makes one
+manifest list per image; it fails if the amd64 digest is missing, or if an arm64 digest was
+recorded but is not in the list. The run's step summary and its `digests` artifact
+(`digests.json`) list every image's index digest and per-platform digests.
 
 ## What "upstream tag + our patches" means
 

@@ -70,8 +70,8 @@ per-arch digests it may have pushed are untagged and unused.
 | `hivecommons patches do not apply cleanly onto <tag>` | `source: release` and our patches, made against upstream `main`, do not apply to the older release tag | Build from the fork instead: `gh workflow run quorum-images.yml --repo hivecommons/vexa --ref main -f source=main -f ref=main` |
 | `'<tag>' is not an upstream release tag` / `is not a branch name or SHA` / `is neither a branch of this fork nor a known commit` | A typo in the dispatch input | Dispatch again with a correct `ref`. |
 | `too many revisions for <tag>` | 200 patch sets already published for that upstream tag | Build with `source: main`, or move to a newer upstream tag. |
-| `missing digest` or `missing digest for <img>` | One image x arch job did not record its push | Re-run the failed jobs. |
-| `<img> manifest lacks a platform` | The manifest list is missing amd64 or arm64; hive-oke nodes are all arm64 | Re-run the failed jobs. Never pin an image without both platforms. |
+| `missing digest` or `missing amd64 digest for <img>` | One image x arch job did not record its push | Re-run the failed jobs. |
+| `<img> manifest lacks a platform` | The manifest list is missing amd64, or an arm64 digest that was built | Re-run the failed jobs. Never pin an image that lacks a platform its `images.json` entry builds (both, except the amd64-only `vexa-transcription-gpu`). |
 | `... is already published for every image; skipping` (notice, run green) | That commit or patch set was built before | Nothing to do. Dispatch with `-f force=true` only to rebuild on purpose. |
 
 Confirm a build before pinning it:
