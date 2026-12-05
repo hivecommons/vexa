@@ -15,6 +15,7 @@
  *  10. A toggle is confirmed as soon as the control reads open, not after a fixed wait.
  *  11. The line's timing (queue, mic, first audio, synthesis, cached) is reported; idle() resolves
  *      once the queue is empty.
+ *  12. The listening tone plays when no line is queued and is dropped while one is.
  *
  * Where headless Chromium cannot launch the test SKIPs (exit 0), like the other boundary tests.
  */
@@ -24,6 +25,7 @@ import { join } from 'node:path';
 import { launchPersistentBrowser, type BrowserContext } from '@vexa/remote-browser';
 import { createSpeakController } from './capture-bridge.js';
 import type { Invocation } from './config.js';
+import { DEFAULT_LISTENING_TONE_TRIGGER } from './listening-tone.js';
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = ''): void => {
@@ -188,6 +190,17 @@ async function main(): Promise<void> {
     check('a line never waits on the join-time mic search', Date.now() - t0 < 3000 && refused.spoken === false, `${Date.now() - t0} ms`);
     await looking;
     await page.setContent(micPage({ id: 'microphone-button', muted: 'Unmute mic', unmuted: 'Mute mic', startMuted: false }));
+
+    // The listening tone: played when no line is queued, dropped while one is.
+    const toned = createSpeakController(page, inv('teams'), timedTts);
+    const toneAlone = await toned.speak(DEFAULT_LISTENING_TONE_TRIGGER);
+    check('the listening tone plays when no line is being spoken', toneAlone.spoken === true, JSON.stringify(toneAlone));
+    const ahead = toned.speak('a line');
+    const toneBusy = await toned.speak(DEFAULT_LISTENING_TONE_TRIGGER);
+    await ahead;
+    const toneAfter = await toned.speak(DEFAULT_LISTENING_TONE_TRIGGER);
+    check('the listening tone is dropped while a line is queued, and plays again after it',
+      toneBusy.spoken === false && toneAfter.spoken === true, JSON.stringify({ toneBusy, toneAfter }));
 
     // idle(): resolves once nothing is playing or queued.
     const before = timedTts.spoken.length;
