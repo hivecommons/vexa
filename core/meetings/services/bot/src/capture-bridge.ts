@@ -1830,13 +1830,13 @@ export function createSpeakController(
       const mine = generation;
       const receivedAt = Date.now();
       if (queued > 0) console.log(`[bot] speak: queued behind ${queued} line(s)`);
-      queued++;
       // The listening tone never waits behind a line: with one playing or queued it is dropped. The
       // act's `failed: stopped` report means "not played", which is all a tone ever needs.
       if (isListeningTone(text) && queued > 0) {
         console.log('[bot] speak: listening tone dropped (a line is being spoken)');
         return { spoken: false, reason: 'stopped' };
       }
+      queued++;   // counted only once the line joins the queue: its `finally` below uncounts it
       const run = tail.then(async (): Promise<SpeakResult> => {
         if (mine !== generation) {
           console.log('[bot] speak: dropped by speak_stop before it played');

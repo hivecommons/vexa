@@ -1,0 +1,1 @@
+- **The listening tone plays again.** The bot dropped every listening-tone request as if a line were already being spoken, even when it was idle. It now drops the tone only while a line is playing or queued.
