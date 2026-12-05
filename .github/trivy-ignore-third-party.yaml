@@ -1466,3 +1466,41 @@ vulnerabilities:
       - "pkg:npm/tar@7.5.22"
     statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision. node:22-trixie-slim, pinned by digest (base of the terminal image and of the mock-bot CI test image). npm's own bundled dependencies under the image's global npm. The terminal's runtime stage removes npm, npx, corepack and yarn, and image-cve-scan.yml finds none of these in the built terminal image; the mock bot is a CI-only test image, never published. They clear when the pinned base digest carries a newer npm."
     expired_at: 2026-12-31
+  - id: CVE-2026-137198
+    purls:
+      - "pkg:npm/cross-spawn@7.0.6"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot) and node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image). cross-spawn is npm's own bundled dependency under each image's global npm; it is reached only while those images build, and the terminal's runtime stage removes npm. node:22-trixie-slim clears when Docker Library's rebuilt base digest carries npm with cross-spawn 7.1.0; playwright is pinned to the immutable v1.56.0 tag, so only a Playwright version bump carries it, and that bump moves the browser the bot joins meetings with, a release decision. An earlier entry lists this package under CVE-2026-137199; the database now reports the advisory as CVE-2026-137198."
+    expired_at: 2026-12-31
+  - id: CVE-2026-144304
+    purls:
+      - "pkg:pypi/certifi@2024.8.30"
+    statement: "fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar, opt-in, operator-pulled). The image is no longer maintained upstream (the project continues as speaches) and pins certifi 2024.8.30; the fix, certifi 2026.10.18, only arrives with a rebuild of that image, which upstream will not publish. The digest pin means every install runs the bytes scanned here. Replacing the sidecar with speaches is a separate change."
+    expired_at: 2026-12-31
+  - id: CVE-2026-107494
+    purls:
+      - "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1"
+      - "pkg:deb/debian/openssl@3.5.9-1~deb13u1"
+      - "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1"
+    statement: "node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image) and python:3.12-slim (base of every Python service image). Debian 13.8 packages; the fix, OpenSSL 3.5.10-1~deb13u1, is published in Debian but not in the digests Docker Library built for these tags (the current digest of each tag is the pinned one). Clears on the next Docker Library rebuild of the image; reviewed again 2026-12-19 so a rebuild is picked up promptly."
+    expired_at: 2026-12-19
+  - id: CVE-2026-124709
+    purls:
+      - "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1"
+      - "pkg:deb/debian/openssl@3.5.9-1~deb13u1"
+      - "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1"
+    statement: "node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image) and python:3.12-slim (base of every Python service image). Debian 13.8 packages; the fix, OpenSSL 3.5.10-1~deb13u1, is published in Debian but not in the digests Docker Library built for these tags (the current digest of each tag is the pinned one). Clears on the next Docker Library rebuild of the image; reviewed again 2026-12-19 so a rebuild is picked up promptly."
+    expired_at: 2026-12-19
+  - id: CVE-2026-107494
+    purls:
+      - "pkg:deb/debian/libssl3t64@3.5.7-1~deb13u3"
+      - "pkg:deb/debian/openssl@3.5.7-1~deb13u3"
+      - "pkg:deb/debian/openssl-provider-legacy@3.5.7-1~deb13u3"
+    statement: "python:3.10-slim (base of the operator-built CPU transcription image; Vexa publishes no transcription image). Debian 13.7 packages. python:3.10 reached end of life in October 2026 and Docker Library no longer rebuilds the 3.10-slim tag with Debian security updates, so the fix (OpenSSL 3.5.10-1~deb13u1) will not arrive at this tag; the operator's build inherits the finding. Taken with the transcription image decision (S72): a 3.12 or 3.13 base, or a replacement transcription image, is needed."
+    expired_at: 2026-12-31
+  - id: CVE-2026-124709
+    purls:
+      - "pkg:deb/debian/libssl3t64@3.5.7-1~deb13u3"
+      - "pkg:deb/debian/openssl@3.5.7-1~deb13u3"
+      - "pkg:deb/debian/openssl-provider-legacy@3.5.7-1~deb13u3"
+    statement: "python:3.10-slim (base of the operator-built CPU transcription image; Vexa publishes no transcription image). Debian 13.7 packages. python:3.10 reached end of life in October 2026 and Docker Library no longer rebuilds the 3.10-slim tag with Debian security updates, so the fix (OpenSSL 3.5.10-1~deb13u1) will not arrive at this tag; the operator's build inherits the finding. Taken with the transcription image decision (S72): a 3.12 or 3.13 base, or a replacement transcription image, is needed."
+    expired_at: 2026-12-31
