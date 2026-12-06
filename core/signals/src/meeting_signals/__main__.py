@@ -64,7 +64,7 @@ async def main() -> None:
         FlowsEmitter(os.environ.get("VEXA_FLOWS_API_URL", ""), secret),
         me=me, usd_per_mtok=float(os.environ.get("SIGNALS_USD_PER_MTOK") or 2.0),
     )
-    server = await serve(int(os.environ.get("SIGNALS_PORT") or 8310), runner.health)
+    server = await serve(int(os.environ.get("SIGNALS_PORT") or 8310), runner.health, r.ping)
     logging.getLogger("signals").info("signals up as %s", me)
     async with server:
         await runner.run()
