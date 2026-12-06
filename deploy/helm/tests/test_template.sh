@@ -2187,6 +2187,8 @@ tb "flows door: gateway-door is a ClusterIP Service on 8002 only, the public gat
 tb "flows door: gateway-door-ingress admits exactly flows-api, flows-worker, flows-mailbox, signals, terminal on 8002; agent-api ingress admits no flows Pod" 'door_check on netpol <<< "$DOOR_ON" >/dev/null'
 tb "flows door: every flows container sources VEXA_FLOWS_SERVICE_KEY, reaches agent/identity/meetings/crm through the door, and holds no ADMIN_API_TOKEN or INTERNAL_API_SECRET" 'door_check on flows <<< "$DOOR_ON" >/dev/null'
 tb "flows door: signals hands its facts to flows through the door's /to-flows" 'door_check on signals <<< "$DOOR_ON" >/dev/null'
+sg_dep="$(doc Deployment vexa-vexa-signals "$DOOR_ON")"
+tb "signals readiness is /ready (redis), liveness stays /health" '[ -n "$sg_dep" ] && grep -A2 "readinessProbe:" <<< "$sg_dep" | has "path: /ready" && grep -A2 "livenessProbe:" <<< "$sg_dep" | has "path: /health"'
 tb "flows off (negative control): no door Service, no door NetworkPolicy, and the gateway holds no flows key and no 8002 port" 'door_check off <<< "$DOOR_OFF" >/dev/null'
 FSK_RE='^  VEXA_FLOWS_SERVICE_KEY: "[A-Za-z0-9]{32,}"$'
 tb "the chart's Secret renders a generated VEXA_FLOWS_SERVICE_KEY" '[ "$(grep -cE "$FSK_RE" <<< "$DOOR_ON")" -eq 1 ]'

@@ -91,6 +91,15 @@ spec:
             - name: tmp
               mountPath: /tmp
             {{- with include "vexa.extraCA.mounts" . }}{{ . | trim | nindent 12 }}{{ end }}
+          # readiness is redis (every lease, feed and score goes through it); liveness stays /health
+          # so a redis outage holds a rollout without restarting the pod
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /health
