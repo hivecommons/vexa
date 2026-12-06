@@ -77,5 +77,8 @@ const check = (name: string, cond: boolean, detail = ''): void => {
   check('whitespace-wrapped override is trimmed then wins', t.ingestUrl === 'wss://trimmed/ingest', t.ingestUrl);
 }
 
+// TEMPORARY gate proof (hivecommons/quorum#151): delete this before any merge.
+check('GATE PROOF: intentional failure', false, 'this line proves the step fails CI');
+
 if (failed) { console.error(`\n❌ endpoints: ${failed} check(s) FAILED.`); throw new Error(`${failed} failed`); }
 console.log('\n✅ endpoints: one build serves all deployments — preset by deployment, explicit URL always overrides.');
