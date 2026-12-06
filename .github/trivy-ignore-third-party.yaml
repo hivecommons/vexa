@@ -1504,3 +1504,15 @@ vulnerabilities:
       - "pkg:deb/debian/openssl-provider-legacy@3.5.7-1~deb13u3"
     statement: "python:3.10-slim (base of the operator-built CPU transcription image; Vexa publishes no transcription image). Debian 13.7 packages. python:3.10 reached end of life in October 2026 and Docker Library no longer rebuilds the 3.10-slim tag with Debian security updates, so the fix (OpenSSL 3.5.10-1~deb13u1) will not arrive at this tag; the operator's build inherits the finding. Taken with the transcription image decision (S72): a 3.12 or 3.13 base, or a replacement transcription image, is needed."
     expired_at: 2026-12-31
+  - id: CVE-2026-137197
+    purls:
+      - "pkg:npm/cross-spawn@7.0.6"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot) and node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image). cross-spawn is npm's own bundled dependency under each image's global npm; it is reached only while those images build, and the terminal's runtime stage removes npm. node:22-trixie-slim clears when Docker Library's rebuilt base digest carries npm with cross-spawn 7.1.0; playwright is pinned to the immutable v1.56.0 tag, so only a Playwright version bump carries it, and that bump moves the browser the bot joins meetings with, a release decision. An earlier entry lists this package under CVE-2026-137199; the database now reports the advisory as CVE-2026-137197."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140229
+    purls:
+      - "pkg:npm/tar@6.2.1"
+      - "pkg:npm/tar@7.4.3"
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision."
+    expired_at: 2026-12-31
