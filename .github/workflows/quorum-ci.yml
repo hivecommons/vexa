@@ -86,3 +86,45 @@ jobs:
       - name: Test teams-capture
         if: ${{ !cancelled() }}
         run: pnpm --filter "$TEAMS_CAPTURE_FILTER" run test
+
+      # The three suites below cover fork-patched surfaces that no other workflow runs
+      # (hivecommons/quorum#151). They are unconditional on purpose: a step that quietly no-ops
+      # is the gap they exist to close.
+
+      # admin-api carries its own uv.lock; --frozen installs strictly from it and never updates it.
+      # Docker is present on ubuntu-24.04, which the testcontainers-backed evals need (they skip
+      # without it).
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: ${{ !cancelled() }}
+        with:
+          enable-cache: true
+          cache-dependency-glob: core/identity/services/admin-api/uv.lock
+
+      - name: Test admin-api
+        if: ${{ !cancelled() }}
+        working-directory: core/identity/services/admin-api
+        run: |
+          uv sync --frozen --group dev
+          uv run --frozen pytest
+
+      # test_template.sh exits 0 with "SKIP: helm not installed" when helm is absent, so helm must
+      # be installed here or this step passes while asserting nothing.
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        if: ${{ !cancelled() }}
+        with:
+          version: v3.22.1
+
+      - name: Test helm templates
+        if: ${{ !cancelled() }}
+        run: |
+          command -v helm
+          bash deploy/helm/tests/test_template.sh
+
+      # clients/extension is not a pnpm workspace member (pnpm-workspace.yaml lists clients/terminal
+      # only) and ships its own package-lock.json, so it installs with npm, not pnpm --filter.
+      - name: Test clients/extension
+        if: ${{ !cancelled() }}
+        working-directory: clients/extension
+        run: |
+          npm ci
+          npm test
