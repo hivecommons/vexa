@@ -11,7 +11,7 @@
 # python:3.12-slim (Debian 13), pinned by digest; uv past its advisories (fixed in 0.11.15).
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
-RUN pip install --no-cache-dir uv==0.11.33
+RUN pip install --no-cache-dir uv==0.13.4
 
 ENV UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
@@ -33,7 +33,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # makes loading a private repo possible without anybody pasting a token. NO claude-code / node here:
 # agents never run in the control plane — the claude turn runs in the separate `vexa-agent` WORKER image
 # (core/agent/worker/Dockerfile). This is the payoff of the control-plane ⊥ worker split (a lean image).
-RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client ca-certificates && \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends git openssh-client ca-certificates && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # The control-plane packages (NO worker): control_plane + shared + contracts, copied to /app so

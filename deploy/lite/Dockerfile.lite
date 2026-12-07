@@ -119,7 +119,7 @@ RUN valkey-server --version && command -v valkey-cli
 
 # uv — the per-service venvs resolve from each service's pyproject + uv.lock. The release binary,
 # checked against the SHA-256 pinned here before it is unpacked (no remote script runs).
-ARG UV_VERSION=0.11.33
+ARG UV_VERSION=0.13.4
 RUN set -eu; \
     case "$(dpkg --print-architecture)" in \
       amd64) triple=x86_64-unknown-linux-gnu; sum=aa9fca823c03289fb6e3460b3dc864f3ea895cafaf9b99247701a67b17d1b018;; \

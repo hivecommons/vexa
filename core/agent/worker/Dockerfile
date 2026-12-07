@@ -10,7 +10,7 @@
 # python:3.12-slim (Debian 13), pinned by digest; uv past its advisories (fixed in 0.11.15).
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
-RUN pip install --no-cache-dir uv==0.11.33
+RUN pip install --no-cache-dir uv==0.13.4
 
 ENV UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
@@ -39,7 +39,7 @@ COPY --from=node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5
      /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
-    apt-get update && apt-get install -y --no-install-recommends git ca-certificates && \
+    apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends git ca-certificates && \
     npm install -g @anthropic-ai/claude-code@2.1.293 @openai/codex@0.146.0 && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 # No hook runs in a worker, from any scope: the managed settings file is read whatever
