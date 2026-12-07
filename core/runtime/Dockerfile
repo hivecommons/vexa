@@ -13,7 +13,7 @@ FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0
 # the K8sBackend uses only `create -f -`, `get pod` and `delete pod`, core v1 calls every cluster serves.
 ARG KUBECTL_VERSION=v1.35.9
 RUN set -eux; \
-    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl; \
+    apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends ca-certificates curl; \
     arch="$(dpkg --print-architecture)"; case "$arch" in amd64) karch=amd64;; arm64) karch=arm64;; *) karch="$arch";; esac; \
     base="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${karch}/kubectl"; \
     curl -fsSL "$base" -o /usr/local/bin/kubectl; \
@@ -23,7 +23,7 @@ RUN set -eux; \
 
 # uv via PyPI (ghcr.io is unreachable in this build env) — pinned for deterministic resolves, at a
 # release past the advisories fixed in 0.11.15.
-RUN pip install --no-cache-dir uv==0.11.33
+RUN pip install --no-cache-dir uv==0.13.4
 
 ENV UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
