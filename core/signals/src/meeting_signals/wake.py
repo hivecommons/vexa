@@ -30,6 +30,10 @@ class FlowsEmitter:
         self.base = str(base_url or "").rstrip("/")
         self.secret, self.transport = secret, transport
         self._said: set = set()
+        #: wakes taken as DELIVERED that woke nobody: flows unset, refused (400), or no flow reacts
+        self.dropped = 0
+        #: emits that will be sent again: flows-api did not answer, or answered other than 2xx/400
+        self.retried = 0
 
     def _once(self, line: str) -> None:
         if line not in self._said:
@@ -39,6 +43,7 @@ class FlowsEmitter:
     async def emit(self, event_type: str, subject: str, data: dict) -> str:
         if not self.base:
             self._once("VEXA_FLOWS_API_URL is unset (no-flows profile) — wakes are dropped")
+            self.dropped += 1
             return DELIVERED
         body = {"name": event_type, "subject": subject, "data": data}
         try:
@@ -47,6 +52,7 @@ class FlowsEmitter:
                                       headers={"X-Internal-Secret": self.secret, "X-Vexa-Service": SERVICE})
         except httpx.HTTPError as exc:
             log.warning("wake for %s: flows-api did not answer (%s)", event_type, type(exc).__name__)
+            self.retried += 1
             return RETRY
         if 200 <= r.status_code < 300:
             try:
@@ -55,9 +61,12 @@ class FlowsEmitter:
                 refused = []
             if "no_flow_reacts" in refused:
                 self._once(f"no flow reacts to {event_type} — the company retired its flow; wakes do nothing")
+                self.dropped += 1
             return DELIVERED
         if r.status_code == 400:
             log.error("wake for %s refused by flows-api (HTTP 400: %s) — dropped", event_type, r.text[:300])
+            self.dropped += 1
             return DELIVERED
         log.warning("wake for %s: flows-api answered HTTP %s", event_type, r.status_code)
+        self.retried += 1
         return RETRY

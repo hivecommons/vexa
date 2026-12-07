@@ -284,4 +284,7 @@ class Runner:
 
     def health(self) -> dict:
         return {"status": "ok", "instance": self.me, "sources": sorted(self.tasks),
-                "lines_scored": self.lines_scored, "wakes_sent": self.wakes_sent}
+                "lines_scored": self.lines_scored, "wakes_sent": self.wakes_sent,
+                # wakes_sent counts every wake flows-api took off our hands; these say how many of
+                # them woke nobody, and how many sends are being retried
+                "wakes_dropped": self.emitter.dropped, "wake_retries": self.emitter.retried}
