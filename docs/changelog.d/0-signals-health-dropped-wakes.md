@@ -1,0 +1,1 @@
+- **signals `/health` says how many wakes woke nobody.** `wakes_sent` counts every wake flows-api took, including ones it refused, ones no flow reacts to, and ones dropped because no flows-api is configured. `/health` now also reports `wakes_dropped` and `wake_retries`.
