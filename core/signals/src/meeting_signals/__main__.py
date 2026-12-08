@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import os
 import socket
 import uuid
@@ -49,10 +50,31 @@ def boot_model_allowance(env=None) -> None:
         raise ConfigError(f"signals refuses to boot: {e}") from None
 
 
+def boot_usd_per_mtok(env=None) -> float:
+    """``SIGNALS_USD_PER_MTOK`` parsed once at boot: the price basis of the per-source cost cap
+    (core.py). A non-number, ``nan``, ``inf`` or a value <= 0 refuses the boot, rather than leaving
+    the cap unenforced (nan, <= 0) or refusing every model call with no word why (inf)."""
+    from .config_preflight import ConfigError
+    from .core import DEFAULT_USD_PER_MTOK
+
+    env = os.environ if env is None else env
+    raw = (env.get("SIGNALS_USD_PER_MTOK") or "").strip()
+    if not raw:
+        return DEFAULT_USD_PER_MTOK
+    try:
+        value = float(raw)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value) or value <= 0:
+        raise ConfigError("signals refuses to boot: SIGNALS_USD_PER_MTOK must be a finite number above 0")
+    return value
+
+
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     preflight()
     boot_model_allowance()
+    usd_per_mtok = boot_usd_per_mtok()
 
     me = os.environ.get("SIGNALS_INSTANCE") or f"{socket.gethostname()}-{uuid.uuid4().hex[:6]}"
     r = redis_client(os.environ.get("REDIS_URL", ""))
@@ -62,7 +84,7 @@ async def main() -> None:
             ChatFeed(r, ChatBriefReader(agent, secret), consumer=me)],
         KeySource(os.environ.get("VEXA_SIGNALS_BROKER_URL", ""), os.environ.get("VEXA_SIGNALS_BROKER_KEY_FILE", "")),
         FlowsEmitter(os.environ.get("VEXA_FLOWS_API_URL", ""), secret),
-        me=me, usd_per_mtok=float(os.environ.get("SIGNALS_USD_PER_MTOK") or 2.0),
+        me=me, usd_per_mtok=usd_per_mtok,
     )
     server = await serve(int(os.environ.get("SIGNALS_PORT") or 8310), runner.health, r.ping)
     logging.getLogger("signals").info("signals up as %s", me)

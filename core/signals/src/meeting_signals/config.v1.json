@@ -69,7 +69,7 @@
       "key": "SIGNALS_USD_PER_MTOK",
       "class": "defaulted",
       "default": "2.0",
-      "description": "the operator's price estimate per million tokens of the signal model, the basis of the per-source cost cap (signals_cost_per_meeting_usd)",
+      "description": "the operator's price estimate per million tokens of the signal model, the basis of the per-source cost cap (signals_cost_per_meeting_usd). A value that is not a finite number above 0 (nan, inf, 0, negative, malformed) refuses the boot",
       "targets": []
     },
     {
