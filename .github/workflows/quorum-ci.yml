@@ -87,7 +87,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm --filter "$TEAMS_CAPTURE_FILTER" run test
 
-      # The three suites below cover fork-patched surfaces that no other workflow runs
+      # The suites below cover fork-patched surfaces that no other workflow runs
       # (hivecommons/quorum#151). They are unconditional on purpose: a step that quietly no-ops
       # is the gap they exist to close.
 
@@ -98,11 +98,22 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           enable-cache: true
-          cache-dependency-glob: core/identity/services/admin-api/uv.lock
+          cache-dependency-glob: |
+            core/identity/services/admin-api/uv.lock
+            core/signals/uv.lock
 
       - name: Test admin-api
         if: ${{ !cancelled() }}
         working-directory: core/identity/services/admin-api
+        run: |
+          uv sync --frozen --group dev
+          uv run --frozen pytest
+
+      # signals is fork-only (upstream does not publish it); fakeredis and httpx.MockTransport
+      # stand in for redis and every HTTP peer, so this needs no services.
+      - name: Test signals
+        if: ${{ !cancelled() }}
+        working-directory: core/signals
         run: |
           uv sync --frozen --group dev
           uv run --frozen pytest
