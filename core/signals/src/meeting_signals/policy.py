@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 from dataclasses import dataclass
 from typing import Optional
@@ -113,6 +114,9 @@ def _number(attrs: dict, key: str, default, ceiling, cast, problems: list):
         v = cast(raw)
     except ValueError:
         problems.append(f"{key}: not a number — using {default}")
+        return default
+    if not math.isfinite(v):
+        problems.append(f"{key}: not a finite number - using {default}")
         return default
     if v < 0:
         problems.append(f"{key}: negative — using {default}")

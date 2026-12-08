@@ -1,0 +1,1 @@
+- **signals no longer drops its cost cap on a `nan` policy value.** A `signals_cost_per_meeting_usd` of `nan` passed both bounds checks and left the per-source model spend cap unenforced; a non-finite value is now reported as a policy problem and the default cap applies.

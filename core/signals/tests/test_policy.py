@@ -47,6 +47,13 @@ def test_caps_default_and_ceilings():
     assert (p.wakes_cap, p.cost_cap_usd) == (12, 0.5) and len(problems) == 2
 
 
+@pytest.mark.parametrize("bad", ["nan", "NaN", float("nan")])
+def test_a_non_finite_cost_cap_is_the_default_not_no_cap(bad):
+    p, problems = resolve({"transcript_signals": "on", "model_signals": MODEL,
+                           "signals_cost_per_meeting_usd": bad})
+    assert p.cost_cap_usd == 0.5 and problems
+
+
 def test_parse_model_strips_trailing_slash():
     assert parse_model('{"adapter":"openai-compatible","route":"m","base_url":"http://h/v1/"}')["base_url"] == "http://h/v1"
 
