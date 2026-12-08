@@ -1,0 +1,1 @@
+- **signals refuses to boot on a non-finite or non-positive `SIGNALS_USD_PER_MTOK`.** The price basis of the per-source model spend cap was read with a bare `float()`: `nan`, `0` or a negative value left the cap unenforced, and `inf` refused every model call with no log line naming the cause. Unset or empty still means 2.0; any other value must be a finite number above 0.
