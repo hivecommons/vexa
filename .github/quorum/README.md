@@ -34,6 +34,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `workflows/quorum-dependency-review.yml` | Dependency review on pull requests: fails a runtime dependency with a HIGH/CRITICAL advisory or a licence outside FINOS Categories A and B |
 | `workflows/quorum-image-cve-scan.yml` | Trivy HIGH/CRITICAL scan of the pinned third-party images and the published Quorum images, on Dockerfile/deploy changes, weekly (Monday 06:43 UTC) and dispatch |
 | `workflows/quorum-codeql.yml` | CodeQL for the TypeScript packages this fork patches, on pull requests, pushes to `main` and weekly (Monday 06:29 UTC) |
+| `workflows/quorum-hive-workflow-applier.yml` | Validates a maintainer-approved diff bound for `.github/workflows/`, on `repository_dispatch` type `hive.workflow-apply.v1` sent by the hive. It never pushes and opens no PR: a green run is the verdict, the diff is its `validated-diff` artifact, and a maintainer pushes it (see the RUNBOOK) |
 | `quorum/plan.sh` | Resolves the source (release or main), image set, and image tags for a build |
 | `quorum/prepare-source.sh` | Materialises "upstream tag + our patches" into a build directory |
 | `quorum/transcription-cpu.overlay.Dockerfile` | Appended to upstream `Dockerfile.cpu`: bakes the Whisper model |

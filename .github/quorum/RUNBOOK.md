@@ -110,3 +110,22 @@ the deployment pinned before.
 
 Never pin the moving `main-quorum` tag, and never re-push an existing `main-<short sha>-quorum`
 or `<tag>-quorum.N` tag to point at different bytes: deployments trust tag and digest together.
+
+## A workflow change waits for a maintainer push
+
+The hive cannot push under `.github/workflows/` (neither `GITHUB_TOKEN` nor the hive App holds the
+Workflows permission). After a maintainer approves a workflow diff on an issue, the hive dispatches
+`quorum-hive-workflow-applier.yml`, which only validates it.
+
+- **Green run:** the diff passed every check. The run summary lists the approver, the source issue,
+  the diff sha256, the paths touched and the exact push commands; the diff is the run's
+  `validated-diff` artifact (`change.diff`). A maintainer with the Workflows permission downloads
+  it with `gh run download <run-id> -R hivecommons/vexa -n validated-diff`, applies it on a branch,
+  commits with `git commit -s` and pushes. Nothing is pushed by the run itself.
+- **Red run:** nothing was handed off; the `::error::` line names the reason. The checks are: a
+  well-formed payload, a diff whose sha256 matches the last diff block in the source comment, an
+  approval by a maintainer or admin posted after that diff, paths only under `.github/workflows/`
+  (composite actions, `action.yml`, binary patches, symlinks and submodules are refused), and a
+  clean `git apply --check` against the default branch. Fix the cause on the source issue (post a
+  corrected diff, get it re-approved) and let the hive dispatch again. A diff that no longer
+  applies has gone stale against `main`: post a fresh one.
