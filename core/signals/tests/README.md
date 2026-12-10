@@ -15,3 +15,4 @@ agent-api, the broker and flows-api are `httpx.MockTransport`s. Every transcript
 | `test_contract.py` | signals.v1 goldens, and what the code writes conforms |
 | `test_wake.py` | flows emitter outcomes; dropped wakes and retries counted for `/health` |
 | `test_health.py` | `/health`, and `/ready` (503 while redis does not answer or hangs) |
+| `test_runbook.py` | `runbooks/signals.md` names every `/health` field and only log lines the service still writes |
