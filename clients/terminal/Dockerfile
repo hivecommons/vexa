@@ -19,7 +19,7 @@ ARG RUNTIME_DEPS=prod
 # node:22 — tinykeys@4 requires node >=22; 20 only warns but we pin 22 to match engines. Debian 13
 # (trixie), pinned by digest: the bookworm-based node:22-slim carries Debian 12's perl-base, with fixed
 # critical advisories its newest digest still does not take. The same base for all three stages.
-FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS build
+FROM node:22-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1 AS build
 WORKDIR /app
 # sharp resolves to the local stand-in (package.json overrides), so no stage installs libvips.
 COPY package.json package-lock.json ./
@@ -71,7 +71,7 @@ RUN npm run build && rm -rf .next/cache
 # natives and no libvips (LGPL, FINOS Category X) anywhere; the runtime tree also drops the stand-in.
 # Removed by name rather than with `--omit=optional`: next's platform SWC binary is optional too,
 # and the server needs it at runtime to compile next.config.ts.
-FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS deps-prod
+FROM node:22-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1 AS deps-prod
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY no-image-backend ./no-image-backend
@@ -84,7 +84,7 @@ FROM build AS deps-dev
 # ARG-selected alias (COPY --from does not expand variables; FROM does).
 FROM deps-${RUNTIME_DEPS} AS deps
 
-FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS runtime
+FROM node:22-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1 AS runtime
 # The server-side proxy gate reads the mode at REQUEST time (process.env), so the runtime stage must
 # carry the same value the bundle was built with — client gating and edge gating stay in lockstep.
 ARG NEXT_PUBLIC_TERMINAL_MODE=""
