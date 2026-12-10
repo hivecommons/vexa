@@ -33,6 +33,7 @@ apart and compare.
 | `instance` | this replica's lease name (`SIGNALS_INSTANCE`, or host plus a random suffix) | matching logs to a replica |
 | `sources` | the meetings and rooms this replica holds the lease for | it is empty during live meetings |
 | `lines_scored` | lines the signal model scored | it stays flat during live meetings |
+| `model_retries` | batches not scored because the signal model did not answer, or answered 429 or 5xx; each is retried after a backoff | it keeps rising |
 | `wakes_sent` | wakes flows-api took off signals' hands, including the ones counted in `wakes_dropped` | never on its own |
 | `wakes_dropped` | wakes that woke nobody: flows-api unset, refused with HTTP 400, or no flow reacts | it rises with `wakes_sent` |
 | `wake_retries` | sends that will be tried again: flows-api did not answer, or answered other than 2xx or 400 | it keeps rising |
@@ -47,11 +48,19 @@ fix it.
 
 ### `lines_scored` stays flat while meetings are live
 
-Either the policy is off or signals has no model key. In the logs (`kubectl -n vexa logs
+Either the policy is off, signals has no model key, or the model does not answer (then
+`model_retries` rises too; see below). In the logs (`kubectl -n vexa logs
 deploy/vexa-vexa-signals`, or `make -C deploy/compose logs`) look for `signal model has no key`.
 Check `_global/POLICIES.md` names `transcript_signals: on` and a `model_signals`, and that the key was
 put in the credential broker (`python -m credential_broker.signals_key put <name>` in that
 container). A model base URL on an internal host must be listed in `VEXA_SIGNALS_MODEL_ALLOW`.
+
+### `model_retries` keeps rising
+
+The signal model is unreachable or overloaded, so `lines_scored` stays flat even with the policy on
+and a key in the broker. In the logs look for `signal model unavailable`; the reason after it is the
+connection error or the HTTP status. Check the provider's status and that the `model_signals` base
+URL is reachable from the pod. Lines wait unscored and are scored once the model answers again.
 
 ### `wakes_dropped` rises
 

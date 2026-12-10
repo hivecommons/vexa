@@ -188,6 +188,7 @@ class SourceTask:
                     except ModelUnavailable as exc:
                         delay = BACKOFF_S[min(self.failures, len(BACKOFF_S) - 1)]
                         self.failures += 1
+                        r.model_retries += 1
                         log.warning("%s:%s — signal model unavailable (%s); retrying in %ss",
                                     self.kind, self.sid, exc, delay)
                         await asyncio.sleep(delay)
@@ -240,6 +241,8 @@ class Runner:
         self.tasks: dict = {}
         self.lines_scored = 0
         self.wakes_sent = 0
+        #: batches not scored because the model did not answer or answered 429/5xx; retried after a backoff
+        self.model_retries = 0
         self._said: set = set()
 
     def say(self, line: str) -> None:
@@ -284,7 +287,7 @@ class Runner:
 
     def health(self) -> dict:
         return {"status": "ok", "instance": self.me, "sources": sorted(self.tasks),
-                "lines_scored": self.lines_scored, "wakes_sent": self.wakes_sent,
+                "lines_scored": self.lines_scored, "model_retries": self.model_retries, "wakes_sent": self.wakes_sent,
                 # wakes_sent counts every wake flows-api took off our hands; these say how many of
                 # them woke nobody, and how many sends are being retried
                 "wakes_dropped": self.emitter.dropped, "wake_retries": self.emitter.retried}

@@ -358,6 +358,39 @@ def test_an_address_on_a_final_wakes_the_room_while_the_model_refuses_every_call
     assert len(calls) == 1                                       # only the unaddressed line went to the model
 
 
+def test_health_counts_batches_the_model_did_not_answer(monkeypatch):
+    # a model outage leaves lines_scored flat exactly like an off policy or a missing key; this
+    # counter is what tells the operator which one it is
+    import meeting_signals.runner as runner_mod
+    monkeypatch.setattr(runner_mod, "BACKOFF_S", (0.01,))
+
+    def overloaded(req):
+        return httpx.Response(503, json={"error": {"message": "overloaded"}})
+
+    async def go():
+        r = fakeredis.FakeAsyncRedis(decode_responses=True)
+        src = MeetingFeed(r, BriefReader("http://agent", "s", transport=agent(ON)), consumer="A")
+        runner = Runner(r, [src], KeySource(env={}), FlowsEmitter("http://flows", "s", transport=flows([])),
+                        me="A", usd_per_mtok=2.0, model_transport=httpx.MockTransport(overloaded))
+        assert runner.health()["model_retries"] == 0
+        await hint(r, src)
+        await say(r, 1, "we decide to go with option b")
+        await runner.discover_once()
+        await runner.supervise_once()
+
+        async def retried():
+            return runner.health()["model_retries"] >= 2
+        ok = await until(retried)
+        for t in runner.tasks.values():
+            t.cancel()
+        await asyncio.gather(*runner.tasks.values(), return_exceptions=True)
+        return ok, runner.health()
+
+    ok, health = asyncio.run(go())
+    assert ok
+    assert health["lines_scored"] == 0
+
+
 # -- COALESCE: while the chat's signal turn is still running, new lines wait in ONE pending wake ---
 # app.dev 2026-10-16: each wake spent the cap and queued another turn behind the running one.
 
