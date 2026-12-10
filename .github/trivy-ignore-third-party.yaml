@@ -6,7 +6,9 @@
 # 2026-12-02 again: newly published advisories against the digests pinned earlier that day (OpenSSL,
 # busybox/ssl_client, apt/libapt-pkg, PostgreSQL client libraries in edoburu/pgbouncer, libxml2 in
 # postgres:17-alpine, node-tar at the refreshed node:22-trixie-slim digest), none with a newer digest
-# published yet; security/known-advisories.md
+# published yet. Updated 2026-12-10: glibc (CVE-2026-136270), dbus (CVE-2026-143951) and node-tar
+# (CVE-2026-140118, CVE-2026-140119) advisories against bases with no rebuilt digest carrying the fix;
+# security/known-advisories.md
 # carries the reasoning. Never used for Vexa's own images.
 vulnerabilities:
   - id: CVE-2024-47867
@@ -1515,4 +1517,53 @@ vulnerabilities:
       - "pkg:npm/tar@7.4.3"
       - "pkg:npm/tar@7.5.22"
     statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot). npm's own bundled dependencies (tar, glob, minimatch, brace-expansion, picomatch, sigstore, pacote, ip-address, cross-spawn) under the global npm, which those images use only while building, and Ubuntu packages (OpenSSL, GnuPG, apt, brotli) with security updates newer than the base. Moving the base moves the browser the bot joins meetings with, which is a release decision."
+    expired_at: 2026-12-31
+  - id: CVE-2026-136270
+    purls:
+      - "pkg:deb/debian/libc-bin@2.41-12+deb13u5"
+      - "pkg:deb/debian/libc6@2.41-12+deb13u5"
+    statement: "node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image) and python:3.12-slim (base of every Python service image). Debian 13.8 glibc; the fix, 2.41-12+deb13u6, is published in Debian but not in the digests Docker Library built for these tags (python:3.12-slim's current digest is the pinned one; node:22-trixie-slim's refreshed digest of 2026-12-09 is a Node 22.24.0 rebuild on the same Debian layer). Vexa's Python service images built on python:3.12-slim run apt-get upgrade, so they take the fix at build time. Clears on the next Docker Library rebuild of the base; reviewed again 2026-12-19 so a rebuild is picked up promptly."
+    expired_at: 2026-12-19
+  - id: CVE-2026-136270
+    purls:
+      - "pkg:deb/debian/libc-bin@2.41-12+deb13u4"
+      - "pkg:deb/debian/libc6@2.41-12+deb13u4"
+    statement: "python:3.10-slim (base of the operator-built CPU transcription image; Vexa publishes no transcription image). Debian 13.7 glibc. python:3.10 reached end of life in October 2026 and Docker Library no longer rebuilds the 3.10-slim tag with Debian security updates, so the fix (2.41-12+deb13u6) will not arrive at this tag; the operator's build inherits the finding. Taken with the transcription image decision (S72): a 3.12 or 3.13 base, or a replacement transcription image, is needed."
+    expired_at: 2026-12-31
+  - id: CVE-2026-136270
+    purls:
+      - "pkg:deb/ubuntu/libc-bin@2.35-0ubuntu3.8"
+      - "pkg:deb/ubuntu/libc6@2.35-0ubuntu3.8"
+      - "pkg:deb/ubuntu/libc-bin@2.35-0ubuntu3.6"
+      - "pkg:deb/ubuntu/libc6@2.35-0ubuntu3.6"
+      - "pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.6"
+      - "pkg:deb/ubuntu/libc6@2.39-0ubuntu8.6"
+    statement: "Ubuntu glibc across three operator-pulled bases with no newer build published at their pinned tag/digest (current digest equals the pin, 2026-12-10): fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar, unmaintained upstream; the project continues as speaches), nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04 (base of the operator-built GPU transcription image, part of the transcription image decision S72) and mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot; the tag is immutable and moving it moves the browser the bot joins meetings with, a release decision). The fixes are 2.35-0ubuntu3.19 (22.04) and 2.39-0ubuntu8.13 (24.04)."
+    expired_at: 2026-12-31
+  - id: CVE-2026-143951
+    purls:
+      - "pkg:deb/ubuntu/dbus@1.12.20-2ubuntu4.1"
+      - "pkg:deb/ubuntu/libdbus-1-3@1.12.20-2ubuntu4.1"
+      - "pkg:deb/ubuntu/dbus@1.14.10-4ubuntu4.1"
+      - "pkg:deb/ubuntu/dbus-bin@1.14.10-4ubuntu4.1"
+      - "pkg:deb/ubuntu/dbus-daemon@1.14.10-4ubuntu4.1"
+      - "pkg:deb/ubuntu/dbus-session-bus-common@1.14.10-4ubuntu4.1"
+      - "pkg:deb/ubuntu/dbus-system-bus-common@1.14.10-4ubuntu4.1"
+      - "pkg:deb/ubuntu/dbus-user-session@1.14.10-4ubuntu4.1"
+      - "pkg:deb/ubuntu/libdbus-1-3@1.14.10-4ubuntu4.1"
+    statement: "Ubuntu dbus in fedirz/faster-whisper-server:latest-cpu (Lite LOCAL_STT sidecar; the upstream image is no longer maintained and will not take the fix, 1.12.20-2ubuntu4.3) and mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot; fix 1.14.10-4ubuntu4.2, which only a Playwright version bump carries, a release decision). Neither container runs a system or session bus as a privilege boundary. Current digest equals the pin for both, 2026-12-10."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140118
+    purls:
+      - "pkg:npm/tar@6.2.1"
+      - "pkg:npm/tar@7.4.3"
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot) and node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image). node-tar is npm's own bundled dependency under each image's global npm, reached only while those images build; the terminal's runtime stage removes npm. The fix is tar 8.0.0, which no npm release bundled in these bases carries yet (node:22-trixie-slim's digest of 2026-12-09 still ships npm 10.9.9 with tar 7.5.22); playwright is pinned to the immutable v1.56.0 tag, so only a Playwright version bump carries it, a release decision."
+    expired_at: 2026-12-31
+  - id: CVE-2026-140119
+    purls:
+      - "pkg:npm/tar@6.2.1"
+      - "pkg:npm/tar@7.4.3"
+      - "pkg:npm/tar@7.5.22"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot) and node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image). node-tar is npm's own bundled dependency under each image's global npm, reached only while those images build; the terminal's runtime stage removes npm. The fix is tar 8.0.0, which no npm release bundled in these bases carries yet (node:22-trixie-slim's digest of 2026-12-09 still ships npm 10.9.9 with tar 7.5.22); playwright is pinned to the immutable v1.56.0 tag, so only a Playwright version bump carries it, a release decision."
     expired_at: 2026-12-31
