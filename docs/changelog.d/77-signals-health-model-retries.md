@@ -1,0 +1,1 @@
+- **signals `/health` says when the signal model is not answering (#77).** `model_retries` counts batches the model did not answer (unreachable, 429 or 5xx) that will be retried, so a model outage no longer looks like an off policy or a missing key. See runbooks/signals.md.
