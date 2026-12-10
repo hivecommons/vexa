@@ -283,3 +283,17 @@ def test_the_keyed_cap_is_per_person_even_on_a_company_flow():
                         payload={"organizer": "a@x.test"}, per_user=3) == "refused"
     assert keyed.upsert(db, clock, company, key="b0", fire_at=T + 60, event_type="invite.received",
                         payload={"organizer": "b@x.test"}, per_user=3) == "armed", "a busy person starves nobody"
+
+
+def test_an_event_with_no_readable_time_is_counted_not_silently_cancelled(caplog):
+    from flows import admission
+    db, clock, reg, fired = _rig()
+    before = dict(admission.REFUSED)
+    _event(db, reg, clock, "created", "aaa", T)
+    _event(db, reg, clock, "updated", "aaa", "not a time", etag="2")
+    assert keyed.upcoming(db, "user:7", "bot-to-my-meetings") == []
+    assert admission.REFUSED["keyed_no_time"] - before.get("keyed_no_time", 0) == 1
+    assert "keyed_no_time" in caplog.text
+    _event(db, reg, clock, "cancelled", "bbb", "not a time")      # a cancellation is not counted
+    _event(db, reg, clock, "created", "dec", "not a time", response="declined")  # nor a filtered one
+    assert admission.REFUSED["keyed_no_time"] - before.get("keyed_no_time", 0) == 1

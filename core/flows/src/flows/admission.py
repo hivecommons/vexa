@@ -291,6 +291,10 @@ def _keyed(db: DB, clock: Clock, flow: Flow, spec: dict, event_type: str, refs: 
     at = triggers.fire_at(spec.get("at") or "", event_type, refs)
     gone = event_type.endswith(".cancelled") or str(refs.get("status") or "") == "cancelled"
     passes = not spec.get("filter") or triggers.passes(spec["filter"], event_type, refs)
+    if at is None and not gone and passes:
+        # An event that should arm the trigger but carries no time it can read: the pending fire is
+        # cancelled below like a cancelled event, so without this it looks the same as one.
+        _refuse("keyed_no_time", flow, event_type)
     if gone or not passes or at is None:
         keyed.cancel(db, clock, flow, key=key)
         return "cancelled"
