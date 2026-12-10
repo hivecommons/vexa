@@ -104,3 +104,17 @@ OpenSSL 3.5.10-1~deb13u1 and are re-read on 2026-12-19. The other three need a d
 `mcr.microsoft.com/playwright` carries `cross-spawn` 7.0.6 until the Playwright version is bumped,
 `fedirz/faster-whisper-server` carries `certifi` 2024.8.30 until it is replaced (speaches), and
 `python:3.10-slim` carries OpenSSL 3.5.7 because the 3.10 line is end of life; those expire 2026-12-31.
+
+On 2026-12-10 newly published advisories turned six pinned images red on every pull request: glibc
+(`libc-bin`, `libc6`, CVE-2026-136270) in `python:3.12-slim`, `python:3.10-slim`, `node:22-trixie-slim`,
+`mcr.microsoft.com/playwright`, `nvidia/cuda` and `fedirz/faster-whisper-server`; `dbus` (CVE-2026-143951)
+in `mcr.microsoft.com/playwright` and `fedirz/faster-whisper-server`; and npm's bundled `tar`
+(CVE-2026-140118, CVE-2026-140119) in `mcr.microsoft.com/playwright` and `node:22-trixie-slim`. Each tag was
+resolved against its registry: only `node:22-trixie-slim` has a newer digest (a Node 22.24.0 rebuild of
+2026-12-09), and the pin moves to it, but it sits on the same Debian layer (glibc 2.41-12+deb13u5) and
+bundles the same npm 10.9.9 with `tar` 7.5.22, so it does not clear these findings. Every other pin is still
+the current digest of its tag. The Debian 13.8 glibc finding in `node:22-trixie-slim` and `python:3.12-slim`
+clears on the next Docker Library rebuild (fix 2.41-12+deb13u6) and is re-read on 2026-12-19; the rest
+follow each image's existing reasoning above (immutable Playwright tag, end-of-life `python:3.10`,
+unmaintained `fedirz/faster-whisper-server`, the S72 transcription image decision for `nvidia/cuda`) and
+expire 2026-12-31.
