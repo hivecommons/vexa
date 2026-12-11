@@ -391,6 +391,43 @@ def test_health_counts_batches_the_model_did_not_answer(monkeypatch):
     assert health["lines_scored"] == 0
 
 
+def test_an_addressed_interim_still_wakes_when_its_batch_is_retried_after_a_model_outage(monkeypatch):
+    # the interim's own heard entry was recorded before take raised, so the retry read it back as
+    # context of itself: never buffered, never woke, and its final is suppressed by heard by design
+    import meeting_signals.runner as runner_mod
+    monkeypatch.setattr(runner_mod, "BACKOFF_S", (0.01,))
+    calls, sent, outages = [], [], []
+    scorer = keyword_model(calls)
+
+    def once_overloaded(req):
+        if not outages:
+            outages.append(1)
+            return httpx.Response(503, json={"error": {"message": "overloaded"}})
+        return scorer.handler(req)
+
+    async def go():
+        r = fakeredis.FakeAsyncRedis(decode_responses=True)
+        runner, src = make(r, "A", calls, sent)
+        runner.model_transport = httpx.MockTransport(once_overloaded)
+        await hint(r, src)
+        await speak(r, "ch-0:1:140", "we decide to go with option b", 140.0, 143.0, completed=True)
+        await speak(r, "ch-0:1:120", "Vexa, will you react if I", 112.4, 114.5, completed=False)
+        await runner.discover_once()
+        await runner.supervise_once()
+
+        async def woke():
+            return any("Vexa, will you react if I" in [b["text"] for b in s["data"]["buffer"]] for s in sent)
+        ok = await until(woke)
+        for t in runner.tasks.values():
+            t.cancel()
+        await asyncio.gather(*runner.tasks.values(), return_exceptions=True)
+        return ok, runner.health()
+
+    ok, health = asyncio.run(go())
+    assert outages and health["model_retries"] >= 1                # the first take did raise
+    assert ok                                                      # and the retry still heard the address
+
+
 # -- COALESCE: while the chat's signal turn is still running, new lines wait in ONE pending wake ---
 # app.dev 2026-10-16: each wake spent the cap and queued another turn behind the running one.
 

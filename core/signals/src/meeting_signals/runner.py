@@ -160,7 +160,7 @@ class SourceTask:
                              if i.kind == "line" and _overlaps(i.line, self.state.heard) else i for i in fresh]
                 if items:
                     last_entry = time.monotonic()
-                lines, retracted, ended = [], set(), False
+                lines, retracted, ended, heard = [], set(), False, []
                 candidates = [i.line.segment_id for i in fresh if i.kind == "line"]
                 unseen = await store.unseen(self.kind, self.sid, candidates) if candidates else set()
                 for it in fresh:
@@ -168,8 +168,7 @@ class SourceTask:
                         unseen.discard(it.line.segment_id)          # a duplicate inside one batch too
                         lines.append(it.line if it.mode == "score" else (it.line, it.mode))
                         if it.interim:
-                            self.state.heard = (self.state.heard + [[it.line.speaker, it.line.start,
-                                                                     it.line.end]])[-HEARD_MAX:]
+                            heard.append([it.line.speaker, it.line.start, it.line.end])
                     elif it.kind == "retract":
                         retracted.update(it.ids)
                     elif it.kind == "end":
@@ -194,6 +193,8 @@ class SourceTask:
                         await asyncio.sleep(delay)
                         continue                                    # nothing committed, nothing acked
                     self.failures = 0
+                if heard:                                           # only once take answered, so a retried
+                    self.state.heard = (self.state.heard + heard)[-HEARD_MAX:]   # batch never hears itself
                 if fresh:
                     self.state.scored_upto = max((i.entry_id for i in fresh), key=entry_key)
                 reason = "end" if ended else self.listener.due(self.state, brief, batch)
