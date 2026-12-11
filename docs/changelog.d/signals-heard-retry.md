@@ -1,0 +1,1 @@
+- **signals: an interim addressing Vexa still wakes the agent after a model outage.** When the signal model did not answer, the retried batch treated its own addressed interim as already heard, so it was never scored and the agent was not woken. The interim is now marked heard only once the batch has been scored.

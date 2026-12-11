@@ -11,7 +11,7 @@ agent-api, the broker and flows-api are `httpx.MockTransport`s. Every transcript
 | `test_model.py` | both adapters' request shape and strict parsing; garbage refused |
 | `test_keys.py` | broker read, `none`, the dev-only fallback |
 | `test_core.py` | buffer, cap refusals before any model call, wake data |
-| `test_runner.py` | end to end over fakeredis: discovery, annotations, wakes, end, lease takeover with no double scoring; model outages counted for `/health` |
+| `test_runner.py` | end to end over fakeredis: discovery, annotations, wakes, end, lease takeover with no double scoring; model outages counted for `/health`, and a batch retried after one still wakes on its addressed interim |
 | `test_contract.py` | signals.v1 goldens, and what the code writes conforms |
 | `test_wake.py` | flows emitter outcomes; dropped wakes and retries counted for `/health` |
 | `test_health.py` | `/health`, and `/ready` (503 while redis does not answer or hangs) |
