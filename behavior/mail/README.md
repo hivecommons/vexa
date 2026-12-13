@@ -30,6 +30,7 @@ link that a template could write is a link anyone who can edit a file can point 
 | `minutes-head.md` | somebody who already knows what Vexa is | after the meeting |
 | `workspace-invite.md` | **a stranger** — somebody a person here named by address | when they are invited to a group |
 | `meeting-share.md` | anybody an owner invited by address from a meeting's **Share** dialog | when they are invited to read that meeting |
+| `workspace-joined.md` | whoever made a workspace's invite link | when somebody joins through that link (`mail.workspace-joined`, on) |
 | `sign-in.md` | anybody asking for a sign-in link | always on (`mail.sign-in`) |
 | `chat-share.md`, `call-invite.md` | somebody a chat was shared with, or invited to a call | `mail.chat-share`, `mail.call-invite` |
 | `bot-scheduled.md`, `bot-joined.md`, `bot-failed.md` | the organiser | `mail.bot-*`, off until switched on |
@@ -38,6 +39,10 @@ link that a template could write is a link anyone who can edit a file can point 
 Every template belongs to a mail KIND (`core/flows/src/flows_steps/mailkinds.py`), switched by
 `mail.<kind>` in `_global/POLICIES.md`. The admin account designs them from the chat: edit, preview,
 test-send to itself, switch on (`docs/docs/flows/mail-design.mdx`).
+
+`how-it-works.md` is the one file here that is not a mail kind: nothing sends it. The `_global`
+setup chat (`asks/setup-global.md`) reads it and says it, with `{{mailbox}}` filled in, so the
+product explains itself the same way in a chat and in a mail.
 
 **`workspace-invite.md` is the only mail here that nothing about a meeting produced**
 (Vexa-ai/vexa#1632). A person pressed **Add a member…**, was asked for an address and a role, read
@@ -107,6 +112,8 @@ customer.
 `workspace-invite.md` gets `{{company}}`, `{{service}}` and `{{visibility}}` from the renderer, plus four its own step fills: `{{inviter}}` (who asked), `{{workspace_name}}` (the group they were invited to), `{{role}}` and `{{role_sentence}}` (what that role IS, derived in `workspace_membership.ROLE_SENTENCES` from `behavior/global/POLICIES.md`'s own line). It gets none of the meeting tokens, because no meeting produced it.
 
 `meeting-share.md` gets `{{company}}`, `{{service}}` and `{{visibility}}` from the renderer, plus two its own step (`mail_meeting_share`) fills: `{{inviter}}` (the owner's address) and `{{title}}` (the meeting's title, or "a meeting"). Like the workspace invite it is sent on a person's own act — they pressed **Invite** — so no fan-out switch swallows it, and the link it carries admits only the address it was sent to.
+
+`workspace-joined.md` gets two tokens from the platform producer that sends it through flows-api `POST /mail/send` when an invite link is redeemed: `{{joiner}}` (who joined: their name, else their address) and `{{workspace_name}}`. Like the invite, it answers a person's own act.
 
 `attendee-head.md` (rendered by `email_attendees` in `flows_defs/production.py`):
 
