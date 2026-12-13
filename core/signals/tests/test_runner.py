@@ -523,3 +523,35 @@ def test_a_clipped_name_after_a_greeting_is_an_address_on_an_interim_and_on_a_fi
                  "the vex of it", "Vexa's rooms are new"):
         assert seg(text, True).mode == "score", text
         assert seg(text, False).kind == "other", text
+
+
+async def retract(r, *segment_ids):
+    await r.xadd(feed(ROW), {"payload": json.dumps({"type": "retract", "session_uid": "n",
+                                                    "segment_ids": list(segment_ids)})})
+
+
+def test_a_retracted_line_leaves_the_buffer_and_never_reaches_the_wake():
+    async def go():
+        r = fakeredis.FakeAsyncRedis(decode_responses=True)
+        calls, sent = [], []
+        runner, src = make(r, "A", calls, sent)
+        await hint(r, src)
+        await say(r, 1, "good morning everyone")
+        await say(r, 2, "the weather is nice")
+        await runner.discover_once()
+        await runner.supervise_once()
+
+        async def both_scored():
+            return len(await annotations(r)) >= 2
+        assert await until(both_scored)
+        assert sent == []                                   # nothing woke yet: both lines wait in the buffer
+        await retract(r, "seg-1")
+        await say(r, 3, "Vexa, please write that down")
+        assert await until(lambda: _len(sent, 1))
+        await end(r)
+        await asyncio.wait_for(runner.tasks[f"meeting:{ROW}"], 10)
+        return sent
+
+    sent = asyncio.run(go())
+    assert sent[0]["data"]["reason"] == "addressed"
+    assert [b["segment_id"] for b in sent[0]["data"]["buffer"]] == ["seg-2", "seg-3"]
