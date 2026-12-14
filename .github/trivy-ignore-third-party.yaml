@@ -7,8 +7,11 @@
 # busybox/ssl_client, apt/libapt-pkg, PostgreSQL client libraries in edoburu/pgbouncer, libxml2 in
 # postgres:17-alpine, node-tar at the refreshed node:22-trixie-slim digest), none with a newer digest
 # published yet. Updated 2026-12-10: glibc (CVE-2026-136270), dbus (CVE-2026-143951) and node-tar
-# (CVE-2026-140118, CVE-2026-140119) advisories against bases with no rebuilt digest carrying the fix;
-# security/known-advisories.md
+# (CVE-2026-140118, CVE-2026-140119) advisories against bases with no rebuilt digest carrying the fix.
+# Updated 2026-12-14: nodejs-26 in litellm/litellm:v1.103.9 (CVE-2026-143941, which the current Trivy
+# database reports as the sibling advisories CVE-2026-143942, CVE-2026-143943 and CVE-2026-143948) and
+# github.com/klauspost/compress in livekit/livekit-server:v1.13.11 (CVE-2026-116591), both against pins
+# that are already the current digest of their tag (crane digest, 2026-12-14). security/known-advisories.md
 # carries the reasoning. Never used for Vexa's own images.
 vulnerabilities:
   - id: CVE-2024-47867
@@ -1566,4 +1569,29 @@ vulnerabilities:
       - "pkg:npm/tar@7.4.3"
       - "pkg:npm/tar@7.5.22"
     statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot) and node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image). node-tar is npm's own bundled dependency under each image's global npm, reached only while those images build; the terminal's runtime stage removes npm. The fix is tar 8.0.0, which no npm release bundled in these bases carries yet (node:22-trixie-slim's digest of 2026-12-09 still ships npm 10.9.9 with tar 7.5.22); playwright is pinned to the immutable v1.56.0 tag, so only a Playwright version bump carries it, a release decision."
+    expired_at: 2026-12-31
+  - id: CVE-2026-143941
+    purls:
+      - "pkg:apk/wolfi/nodejs-26@26.12.1-r2"
+    statement: "litellm/litellm:v1.103.9 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Wolfi's nodejs-26 package in LiteLLM's own image, fixed in 26.15.0-r0. The digest in the pin is the current one for the tag (crane digest, 2026-12-14), so moving the pin cannot carry the fix. Vexa cannot patch the image: every LiteLLM release on the v1.103 line carries this package, and v1.104 and later refuse to start without a master key, which this stateless shim deliberately does not set (deploy/compose/llm-shim/README.md). It clears when that pin is decided and moved."
+    expired_at: 2026-12-31
+  - id: CVE-2026-143942
+    purls:
+      - "pkg:apk/wolfi/nodejs-26@26.12.1-r2"
+    statement: "litellm/litellm:v1.103.9 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Wolfi's nodejs-26 package in LiteLLM's own image, part of the same Node.js security release as CVE-2026-143941 and fixed in 26.15.0-r0. The digest in the pin is the current one for the tag (crane digest, 2026-12-14), so moving the pin cannot carry the fix. Vexa cannot patch the image: every LiteLLM release on the v1.103 line carries this package, and v1.104 and later refuse to start without a master key, which this stateless shim deliberately does not set (deploy/compose/llm-shim/README.md). It clears when that pin is decided and moved."
+    expired_at: 2026-12-31
+  - id: CVE-2026-143943
+    purls:
+      - "pkg:apk/wolfi/nodejs-26@26.12.1-r2"
+    statement: "litellm/litellm:v1.103.9 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Wolfi's nodejs-26 package in LiteLLM's own image, part of the same Node.js security release as CVE-2026-143941 and fixed in 26.15.0-r0. The digest in the pin is the current one for the tag (crane digest, 2026-12-14), so moving the pin cannot carry the fix. Vexa cannot patch the image: every LiteLLM release on the v1.103 line carries this package, and v1.104 and later refuse to start without a master key, which this stateless shim deliberately does not set (deploy/compose/llm-shim/README.md). It clears when that pin is decided and moved."
+    expired_at: 2026-12-31
+  - id: CVE-2026-143948
+    purls:
+      - "pkg:apk/wolfi/nodejs-26@26.12.1-r2"
+    statement: "litellm/litellm:v1.103.9 (llm-shim, off by default behind the llm-shim Compose profile; the operator pulls it from LiteLLM's registry). Wolfi's nodejs-26 package in LiteLLM's own image, part of the same Node.js security release as CVE-2026-143941 and fixed in 26.15.0-r0. The digest in the pin is the current one for the tag (crane digest, 2026-12-14), so moving the pin cannot carry the fix. Vexa cannot patch the image: every LiteLLM release on the v1.103 line carries this package, and v1.104 and later refuse to start without a master key, which this stateless shim deliberately does not set (deploy/compose/llm-shim/README.md). It clears when that pin is decided and moved."
+    expired_at: 2026-12-31
+  - id: CVE-2026-116591
+    purls:
+      - "pkg:golang/github.com/klauspost/compress@v1.20.1"
+    statement: "livekit/livekit-server:v1.13.11 (Compose and Helm's WebRTC SFU). The finding is klauspost/compress linked into the livekit-server binary, fixed in 1.20.2; Vexa cannot patch a compiled upstream binary. v1.13.11 is the latest release (2026-10-25) and its digest is the current one for the tag (crane digest, 2026-12-14), so there is no newer build to move the pin to. It clears when the next LiveKit release is published and the pin moves."
     expired_at: 2026-12-31
