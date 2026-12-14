@@ -29,7 +29,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `workflows/quorum-images.yml` | Builds multi-arch (amd64 + arm64) images to `ghcr.io/hivecommons/` |
 | `quorum/images.json` | The image catalog: build context and Dockerfile per image |
 | `workflows/quorum-upstream-sync.yml` | Daily merge of upstream `main`, release mirroring, workflow disabling |
-| `workflows/quorum-ci.yml` | Build and unit tests for the TypeScript packages this fork patches; job `bot build and test` is the required check |
+| `workflows/quorum-ci.yml` | Build and unit tests for the TypeScript packages this fork patches, plus the `admin-api` and `core/signals` pytest suites, the helm template test and the `clients/extension` tests; job `bot build and test` is the required check |
 | `workflows/quorum-osv-scan.yml` | OSV-Scanner over every lockfile, on pull requests, pushes to `main`, weekly (Monday 06:17 UTC) and dispatch; fails on any advisory not listed in an `osv-scanner.toml` beside the lockfile |
 | `workflows/quorum-dependency-review.yml` | Dependency review on pull requests: fails a runtime dependency with a HIGH/CRITICAL advisory or a licence outside FINOS Categories A and B |
 | `workflows/quorum-image-cve-scan.yml` | Trivy HIGH/CRITICAL scan of the pinned third-party images and the published Quorum images, on Dockerfile/deploy changes, weekly (Monday 06:43 UTC) and dispatch |
