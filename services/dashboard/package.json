@@ -83,8 +83,6 @@
       "nodemailer": "$nodemailer"
     },
     "sharp": "^0.35.5",
-    "semver@>=7.0.0 <7.8.6": "^7.8.6",
-    "semver@<6.3.2": "^6.3.2",
     "postcss": "^8.5.23",
     "prosemirror-view": "^1.42.3",
     "nanoid@<3.3.18": "^3.3.18",

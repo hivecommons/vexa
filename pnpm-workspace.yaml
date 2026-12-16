@@ -38,8 +38,6 @@ overrides:
   # Reached only in onnxruntime-node's postinstall unpack of its own runtime archive
   # (security/known-advisories.md). Held to ^0.6.
   "adm-zip@<0.6.1": "^0.6.1"
-  # semver <7.8.6 (and <6.3.2 on the 6.x line): GHSA-rfgr-cjwv-66j6. Floor-only bump within each major.
-  "semver@>=7.0.0 <7.8.6": "^7.8.6"
   # nanoid <3.3.18: custom/non-secure generators can loop indefinitely. Enters via postcss.
   # Held to ^3 — nanoid 4+ is ESM-only and postcss requires the 3.x CJS build.
   "nanoid@<3.3.18": "^3.3.18"
