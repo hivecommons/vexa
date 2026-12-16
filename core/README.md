@@ -1,6 +1,6 @@
-# core — the platform backend (runtime · meetings · agent · identity · gateway)
+# core — the platform backend (runtime · meetings · agent · identity · gateway, plus workspaces · flows · signals · crm · seam)
 
-The five backend domains live here so the tree reads itself: **`core/` is the runnable platform**;
+The backend domains live here so the tree reads itself: **`core/` is the runnable platform**;
 everything else in the repo (`clients/`, `sdks/`, `integrations/`, `deploy/`, `tools/`) consumes it
 across a published contract seam.
 
@@ -11,6 +11,11 @@ across a published contract seam.
 | [`agent/`](agent/) | ③ **execution** — agent-api · sandboxed worker (scoped identity + a mounted workspace) |
 | [`identity/`](identity/) | access · accounts · tokens · audit — authN/authZ |
 | [`gateway/`](gateway/) | the edge — auth · routing · WS fan-out |
+| [`workspaces/`](workspaces/) | the workspace domain — a user-owned git repo plus the identity, contract and primitives that make it addressable; carved out of `agent/` |
+| [`flows/`](flows/) | the reaction engine — durable workflows as a reaction table, one leased worker loop and effect receipts |
+| [`signals/`](signals/) | transcript signals — a small model listens to live transcripts and room messages and wakes the meeting's agent; off until policy turns it on |
+| [`crm/`](crm/) | optional record domain — people, companies, deals and projects; a deployment may omit it |
+| [`seam/`](seam/) | not a domain: cross-service seam proofs, one child directory per integration seam |
 
 ## `core/` is an ORGANIZING folder, not a domain
 
