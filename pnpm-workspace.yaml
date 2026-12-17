@@ -81,3 +81,6 @@ overrides:
   # 0.18.11 is deprecated upstream (it shipped 0.19's `strict` change by accident), and 0.19 is the
   # next pre-1.0 major. Drop this when mermaid's own range reaches 0.18.2.
   "katex@<0.18.2": "0.18.10"
+  # vite >=8.3.0 <8.3.7: GHSA-p4f5-76q4-ffq7 (critical). Dev server and build tooling only (vitest and
+  # the vite plugin in the terminal client), but Dependabot scores the lockfile, not the scope.
+  "vite@>=8.3.0 <8.3.7": "^8.3.7"
