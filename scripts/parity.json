@@ -2660,6 +2660,125 @@
           "pattern": "^\\| `draft_attachments` / `draft_attachment_max_kb` \\| `[^`]+` / `([^`]+)` \\|"
         }
       ]
+    },
+    {
+      "id": "transcript-rendering-dedup",
+      "fact": "the @vexaai/transcript-rendering brick's dedup.ts, vendored into the Chrome extension sidepanel",
+      "kind": "file-bytes",
+      "enforced": true,
+      "canonical": "packages/transcript-rendering/src/dedup.ts",
+      "how_to_agree": "edit the package's file, then copy it VERBATIM over the extension's vendored copy; the package's tests must stay green",
+      "why": "The extension sidepanel renders the transcript with the same dedup, speaker grouping and two-map state as the dashboard, so clients/extension/src/transcript-rendering is a verbatim copy (see its README) that esbuild bundles into sidepanel.js. The two trees were byte-identical and nothing checked it, so a fix to the package would silently leave the sidepanel rendering the old behaviour.",
+      "sites": [
+        {
+          "path": "packages/transcript-rendering/src/dedup.ts"
+        },
+        {
+          "path": "clients/extension/src/transcript-rendering/dedup.ts"
+        }
+      ]
+    },
+    {
+      "id": "transcript-rendering-grouping",
+      "fact": "the @vexaai/transcript-rendering brick's grouping.ts, vendored into the Chrome extension sidepanel",
+      "kind": "file-bytes",
+      "enforced": true,
+      "canonical": "packages/transcript-rendering/src/grouping.ts",
+      "how_to_agree": "edit the package's file, then copy it VERBATIM over the extension's vendored copy; the package's tests must stay green",
+      "why": "The extension sidepanel renders the transcript with the same dedup, speaker grouping and two-map state as the dashboard, so clients/extension/src/transcript-rendering is a verbatim copy (see its README) that esbuild bundles into sidepanel.js. The two trees were byte-identical and nothing checked it, so a fix to the package would silently leave the sidepanel rendering the old behaviour.",
+      "sites": [
+        {
+          "path": "packages/transcript-rendering/src/grouping.ts"
+        },
+        {
+          "path": "clients/extension/src/transcript-rendering/grouping.ts"
+        }
+      ]
+    },
+    {
+      "id": "transcript-rendering-index",
+      "fact": "the @vexaai/transcript-rendering brick's index.ts, vendored into the Chrome extension sidepanel",
+      "kind": "file-bytes",
+      "enforced": true,
+      "canonical": "packages/transcript-rendering/src/index.ts",
+      "how_to_agree": "edit the package's file, then copy it VERBATIM over the extension's vendored copy; the package's tests must stay green",
+      "why": "The extension sidepanel renders the transcript with the same dedup, speaker grouping and two-map state as the dashboard, so clients/extension/src/transcript-rendering is a verbatim copy (see its README) that esbuild bundles into sidepanel.js. The two trees were byte-identical and nothing checked it, so a fix to the package would silently leave the sidepanel rendering the old behaviour.",
+      "sites": [
+        {
+          "path": "packages/transcript-rendering/src/index.ts"
+        },
+        {
+          "path": "clients/extension/src/transcript-rendering/index.ts"
+        }
+      ]
+    },
+    {
+      "id": "transcript-rendering-manager",
+      "fact": "the @vexaai/transcript-rendering brick's manager.ts, vendored into the Chrome extension sidepanel",
+      "kind": "file-bytes",
+      "enforced": true,
+      "canonical": "packages/transcript-rendering/src/manager.ts",
+      "how_to_agree": "edit the package's file, then copy it VERBATIM over the extension's vendored copy; the package's tests must stay green",
+      "why": "The extension sidepanel renders the transcript with the same dedup, speaker grouping and two-map state as the dashboard, so clients/extension/src/transcript-rendering is a verbatim copy (see its README) that esbuild bundles into sidepanel.js. The two trees were byte-identical and nothing checked it, so a fix to the package would silently leave the sidepanel rendering the old behaviour.",
+      "sites": [
+        {
+          "path": "packages/transcript-rendering/src/manager.ts"
+        },
+        {
+          "path": "clients/extension/src/transcript-rendering/manager.ts"
+        }
+      ]
+    },
+    {
+      "id": "transcript-rendering-state",
+      "fact": "the @vexaai/transcript-rendering brick's state.ts, vendored into the Chrome extension sidepanel",
+      "kind": "file-bytes",
+      "enforced": true,
+      "canonical": "packages/transcript-rendering/src/state.ts",
+      "how_to_agree": "edit the package's file, then copy it VERBATIM over the extension's vendored copy; the package's tests must stay green",
+      "why": "The extension sidepanel renders the transcript with the same dedup, speaker grouping and two-map state as the dashboard, so clients/extension/src/transcript-rendering is a verbatim copy (see its README) that esbuild bundles into sidepanel.js. The two trees were byte-identical and nothing checked it, so a fix to the package would silently leave the sidepanel rendering the old behaviour.",
+      "sites": [
+        {
+          "path": "packages/transcript-rendering/src/state.ts"
+        },
+        {
+          "path": "clients/extension/src/transcript-rendering/state.ts"
+        }
+      ]
+    },
+    {
+      "id": "transcript-rendering-timestamps",
+      "fact": "the @vexaai/transcript-rendering brick's timestamps.ts, vendored into the Chrome extension sidepanel",
+      "kind": "file-bytes",
+      "enforced": true,
+      "canonical": "packages/transcript-rendering/src/timestamps.ts",
+      "how_to_agree": "edit the package's file, then copy it VERBATIM over the extension's vendored copy; the package's tests must stay green",
+      "why": "The extension sidepanel renders the transcript with the same dedup, speaker grouping and two-map state as the dashboard, so clients/extension/src/transcript-rendering is a verbatim copy (see its README) that esbuild bundles into sidepanel.js. The two trees were byte-identical and nothing checked it, so a fix to the package would silently leave the sidepanel rendering the old behaviour.",
+      "sites": [
+        {
+          "path": "packages/transcript-rendering/src/timestamps.ts"
+        },
+        {
+          "path": "clients/extension/src/transcript-rendering/timestamps.ts"
+        }
+      ]
+    },
+    {
+      "id": "transcript-rendering-types",
+      "fact": "the @vexaai/transcript-rendering brick's types.ts, vendored into the Chrome extension sidepanel",
+      "kind": "file-bytes",
+      "enforced": true,
+      "canonical": "packages/transcript-rendering/src/types.ts",
+      "how_to_agree": "edit the package's file, then copy it VERBATIM over the extension's vendored copy; the package's tests must stay green",
+      "why": "The extension sidepanel renders the transcript with the same dedup, speaker grouping and two-map state as the dashboard, so clients/extension/src/transcript-rendering is a verbatim copy (see its README) that esbuild bundles into sidepanel.js. The two trees were byte-identical and nothing checked it, so a fix to the package would silently leave the sidepanel rendering the old behaviour.",
+      "sites": [
+        {
+          "path": "packages/transcript-rendering/src/types.ts"
+        },
+        {
+          "path": "clients/extension/src/transcript-rendering/types.ts"
+        }
+      ]
     }
   ]
 }
