@@ -84,3 +84,9 @@ overrides:
   # vite >=8.3.0 <8.3.7: GHSA-p4f5-76q4-ffq7 (critical). Dev server and build tooling only (vitest and
   # the vite plugin in the terminal client), but Dependabot scores the lockfile, not the scope.
   "vite@>=8.3.0 <8.3.7": "^8.3.7"
+  # es-toolkit <1.53.1: GHSA for `compat` `template` compiling attacker-controlled options into
+  # executable source. Enters via mermaid in the terminal's diagram rendering; same major.
+  "es-toolkit@<1.53.1": "^1.53.1"
+  # parse5 <8.1.1: denial of service through incorrect low-surrogate pairing. Enters via jsdom
+  # (test tooling); same major.
+  "parse5@<8.1.1": "^8.1.1"
