@@ -142,3 +142,12 @@ library in `livekit-server`, `versitygw` and postgres' `gosu`; shadow (CVE-2026-
 `python:3.10-slim` and Playwright; glibc and `nodejs-26` in `litellm` (v1.103 freeze above). `versitygw`
 v1.12.0 has a newer `busybox` but not the Go fixes; moving the object store's version is left as its own
 change.
+
+The pull request run of the same 2026-12-24 re-read surfaced four more findings the weekly run could
+not see, all against pins that are the current digest of their tag (checked 2026-12-24): a second
+`litellm` glibc advisory (CVE-2026-146838, the same 2.44-r9 packages as CVE-2026-136270, fixed
+2.44-r34) and `litellm`'s `pypdf` 6.21.2 (CVE-2026-150312, fixed 7.2.0), both under the v1.103 freeze
+above; `busybox` 1.38.0-r9 in the freshly re-pinned `postgres:17-alpine` (CVE-2026-124747, fixed
+1.38.0-r12, not yet in a Docker Library build of the tag); and npm's bundled
+`http-cache-semantics` 4.2.0 (CVE-2026-93750, fixed 4.3.0) in `node:22-trixie-slim` and Playwright,
+which no npm release bundled in those bases carries. All are accepted until 2026-12-31.
