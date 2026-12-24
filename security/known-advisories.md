@@ -7,8 +7,9 @@ the date it comes back for review. An entry is removed when the dependency that 
 ## Dependencies (OSV-Scanner)
 
 Allow files: [`osv-scanner.toml`](../osv-scanner.toml) (for `pnpm-lock.yaml`),
-[`clients/terminal/osv-scanner.toml`](../clients/terminal/osv-scanner.toml) and
-[`services/dashboard/osv-scanner.toml`](../services/dashboard/osv-scanner.toml). OSV-Scanner reads the
+[`clients/terminal/osv-scanner.toml`](../clients/terminal/osv-scanner.toml),
+[`services/dashboard/osv-scanner.toml`](../services/dashboard/osv-scanner.toml) and
+[`core/identity/services/admin-api/osv-scanner.toml`](../core/identity/services/admin-api/osv-scanner.toml). OSV-Scanner reads the
 file beside each lockfile.
 
 | Advisory | Package | Severity | Why it is accepted | Review by |
@@ -18,6 +19,7 @@ file beside each lockfile.
 | [GHSA-c859-jr93-m5j4](https://osv.dev/GHSA-c859-jr93-m5j4) | `minimatch` 10.2.6 (`services/dashboard`) | Medium | Fixed in 11.0.8, a major outside its parent's range: the same dev-only transitive path as GHSA-g3hv-75wg-m249 above. Run at lint time; not in the dashboard image. | 2027-01-25 |
 | [GHSA-7cfw-w2rf-f3jc](https://osv.dev/GHSA-7cfw-w2rf-f3jc) | `fast-xml-parser` 5.7.3 (`services/dashboard`) | Low | Quadratic-time attribute scan, fixed in 5.12.1: the same dev-only transitive path as GHSA-474x-hrwr-fgx4 above (pinned to 5.7.3 by `@aws-sdk/xml-builder`). Not in the dashboard image, and nothing here calls the parser on attacker-controlled input. | 2027-01-25 |
 | [GHSA-c6wh-w8c3-cv3g](https://osv.dev/GHSA-c6wh-w8c3-cv3g) | `glob` 7.2.3 (`pnpm-lock.yaml`) | Medium | Fixed only in 14.0.6, a major outside its parent's range: transitive of `rimraf` 3.0.2, pinned by `puppeteer-extra-plugin-user-data-dir` 2.4.1. Used to delete the bot's own temp browser profile, never over attacker-supplied patterns. Revisit when puppeteer-extra moves off `rimraf` 3. | 2027-01-25 |
+| [GHSA-rr9w-vmjp-9cg9](https://osv.dev/GHSA-rr9w-vmjp-9cg9) | `pillow` 13.0.0 (`core/identity/services/admin-api`) | Medium | No fixed release yet (affects `<= 13.0.0`). The crash needs `ImageMath` integer divide or modulo over a mode-`I` image (reachable from a crafted TIFF). admin-api only decodes, transposes, converts and re-encodes person photos (`person_photos.clean`), which `sniff` restricts to JPEG, PNG and WebP, and nothing in the repository calls `ImageMath`. Bump `pillow` when a patched release ships. | 2027-01-25 |
 
 ### adm-zip (the advisory the report left open)
 
