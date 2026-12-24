@@ -5,4 +5,4 @@
 [[IgnoredVulns]]
 id = "GHSA-rr9w-vmjp-9cg9"
 effectiveUntil = 2027-01-25
-reason = "pillow 13.0.0 (MEDIUM, 5.7), no fixed release yet (affects <= 13.0.0). The crash needs ImageMath integer divide or modulo over a mode-I image; admin-api only decodes, transposes, converts and re-encodes person photos (person_photos.clean), which sniff restricts to JPEG/PNG/WebP, and nothing in the repository calls ImageMath. Bump pillow when a patched release ships."
+reason = "pillow 13.0.0 (MEDIUM, 5.7), no fixed release yet (affects <= 13.0.0). The crash needs ImageMath integer divide or modulo over a mode-I image (reachable from a crafted TIFF); admin-api only decodes, transposes, converts and re-encodes person photos (person_photos.clean), which sniff restricts to JPEG/PNG/WebP, and nothing in the repository calls ImageMath. Bump pillow when a patched release ships."
