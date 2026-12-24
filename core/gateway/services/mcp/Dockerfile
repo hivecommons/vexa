@@ -2,7 +2,7 @@
 # MCP service (v0.12) — the Model Context Protocol front for the Vexa PUBLIC API.
 # Stateless: it only calls the gateway (GATEWAY_URL) with the caller's key; no DB, no redis.
 # Build context: gateway/services/mcp (pyproject.toml + uv.lock + src/), mirroring the gateway image.
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 # The pinned base's Debian packages lag trixie-security (OpenSSL, zstd); `apt-get upgrade` takes the
 # archive's fixes without moving the base.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*

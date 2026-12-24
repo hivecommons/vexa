@@ -132,3 +132,13 @@ follows the v1.103 freeze above: v1.104 and later refuse to start without a mast
 expire 2026-12-31. The same run also hit Trivy's default 5m analysis timeout on the large
 `mcr.microsoft.com/playwright` image (a timeout, not a finding); `quorum-image-cve-scan.yml` now passes a
 20m `timeout` for every third-party image and allows the job 30 minutes.
+
+
+On 2026-12-24 the weekly scan's new findings were re-read. `python:3.12-slim`, `node:22-trixie-slim`,
+`postgres:17-alpine` and `valkey/valkey:8-alpine` had newer digests carrying fixes, and the pins move to
+them. Accepted until 2026-12-31, with no build carrying the fix: `busybox` in `livekit-server`,
+`nginx:alpine-slim`, `edoburu/pgbouncer` and `versitygw` v1.11.0; Go `golang.org/x/net` and standard
+library in `livekit-server`, `versitygw` and postgres' `gosu`; shadow (CVE-2026-150246) in
+`python:3.10-slim` and Playwright; glibc and `nodejs-26` in `litellm` (v1.103 freeze above). `versitygw`
+v1.12.0 has a newer `busybox` but not the Go fixes; moving the object store's version is left as its own
+change.

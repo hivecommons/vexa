@@ -13,13 +13,18 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/opt/venv/bin:$PATH \
     DEVICE=cuda
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# `apt-get upgrade` takes the Ubuntu security updates published since the pinned CUDA base.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends \
         python3 python3-pip curl libsndfile1 ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 RUN pip3 install --no-cache-dir uv==0.13.4
 # The cuda base ships system python 3.10, but faster-whisper's onnxruntime needs cp311+.
 # uv fetches a managed CPython 3.12 (UV_PYTHON) and builds /opt/venv on it.
-RUN uv python install 3.12
+# Nothing uses the managed CPython's pip (uv builds the venv), and the libraries it vendors carry
+# advisories, so it goes.
+RUN uv python install 3.12 \
+    && rm -rf /root/.local/share/uv/python/*/lib/python3.12/site-packages/pip \
+              /root/.local/share/uv/python/*/lib/python3.12/site-packages/pip-*.dist-info
 
 WORKDIR /app
 

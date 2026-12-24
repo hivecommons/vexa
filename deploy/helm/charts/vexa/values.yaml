@@ -1302,7 +1302,7 @@ pgbouncer:
 postgres:
   enabled: true
   # Pinned by digest, the same bytes as deploy/compose (scripts/infra-image-digest.test.mjs).
-  image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+  image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
   credentialsSecretName: postgres-credentials
   idleInTransactionTimeoutMs: 60000
   service:
@@ -1326,7 +1326,7 @@ redis:
   # Valkey (BSD-3 fork of Redis 7.2.4) — engine parity with Lite/compose and off source-available
   # Redis ≥7.4. Wire-compatible (RESP): the `redis.*` keys, redisConfig.url, and the durability
   # helper are unchanged so existing values overrides keep working; only the engine swaps (#653).
-  image: valkey/valkey:8-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
+  image: valkey/valkey:8-alpine@sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1
   service:
     port: 6379
   persistence:

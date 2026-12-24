@@ -4,7 +4,7 @@
 # vendored into src/ (gate:fact-parity holds it to the contract's canonical copy), so nothing
 # outside this directory enters the image.
 # python:3.12-slim (Debian 13), pinned by digest; uv past its advisories (fixed in 0.11.15).
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 # The pinned base's Debian packages lag trixie-security (OpenSSL, zstd); `apt-get upgrade` takes the
 # archive's fixes without moving the base.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*

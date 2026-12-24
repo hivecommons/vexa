@@ -33,7 +33,7 @@ LAST_TAG_FILE  := $(ROOT)/deploy/lite/.last-tag
 NETWORK           ?= vexa-lite-net
 PG_CONTAINER      ?= vexa-lite-postgres
 # Pinned by digest, the same bytes as deploy/compose and the Helm chart (scripts/infra-image-digest.test.mjs).
-PG_IMAGE          ?= postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+PG_IMAGE          ?= postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
 STORAGE_CONTAINER ?= vexa-lite-storage
 APP_CONTAINER     ?= vexa-lite
 PG_VOLUME         ?= vexa-lite-pgdata
