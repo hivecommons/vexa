@@ -8,7 +8,7 @@
 # lifecycle.v1 / webhook.v1 / runtime.v1 / schedule.v1 schemas BY PATH at import (walking up from
 # the module to find `meetings/contracts/...` and `runtime/contracts/...`), so those frozen
 # contract files must be vendored into the image alongside src/.
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 # Finalized WebM duration/cues; stream-copy only, no re-encoding.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*

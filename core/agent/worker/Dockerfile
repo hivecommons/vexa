@@ -8,7 +8,7 @@
 # sealed contracts (transcript.v1 / workspace.v1 / unit.v1 / …) are loaded BY PATH at import; those frozen
 # files are vendored under /app so the walk-up resolves repo_root == /app.
 # python:3.12-slim (Debian 13), pinned by digest; uv past its advisories (fixed in 0.11.15).
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 RUN pip install --no-cache-dir uv==0.13.4
 
@@ -32,15 +32,17 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # and an unpinned global install is whatever the build cache or npm happened to hold. Node 22: the
 # pinned CLI declares engines.node >= 22.
 # Node comes from the official image, pinned by digest (the same one clients/terminal builds on), not
-# from a remote setup script run as root.
-COPY --from=node:22-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1 \
+# from a remote setup script run as root. npm is here only for that install and is removed after it:
+# the dependencies it bundles (tar, cross-spawn, ...) carry advisories no npm release has cleared.
+COPY --from=node:22-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298 \
      /usr/local/bin/node /usr/local/bin/node
-COPY --from=node:22-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1 \
+COPY --from=node:22-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298 \
      /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
     apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends git ca-certificates && \
     npm install -g @anthropic-ai/claude-code@2.1.293 @openai/codex@0.146.0 && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 # No hook runs in a worker, from any scope: the managed settings file is read whatever
 # --setting-sources says (the launch also passes the same key with --settings). Nor does the CLI

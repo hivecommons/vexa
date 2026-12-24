@@ -12,7 +12,11 @@
 # database reports as the sibling advisories CVE-2026-143942, CVE-2026-143943 and CVE-2026-143948) and
 # github.com/klauspost/compress in livekit/livekit-server:v1.13.11 (CVE-2026-116591), both against pins
 # that are already the current digest of their tag (crane digest, 2026-12-14). security/known-advisories.md
-# carries the reasoning. Never used for Vexa's own images.
+# carries the reasoning. Updated 2026-12-24: busybox, Go (golang.org/x/net and stdlib), shadow (login),
+# and litellm's glibc and nodejs-26, against images with no build carrying the fix; the pull request's
+# own scan run then added litellm's second glibc advisory and its pypdf, postgres' busybox, and npm's
+# http-cache-semantics in node and playwright, every pin again the current digest of its tag. Never
+# used for Vexa's own images.
 vulnerabilities:
   - id: CVE-2024-47867
     purls:
@@ -1594,4 +1598,107 @@ vulnerabilities:
     purls:
       - "pkg:golang/github.com/klauspost/compress@v1.20.1"
     statement: "livekit/livekit-server:v1.13.11 (Compose and Helm's WebRTC SFU). The finding is klauspost/compress linked into the livekit-server binary, fixed in 1.20.2; Vexa cannot patch a compiled upstream binary. v1.13.11 is the latest release (2026-10-25) and its digest is the current one for the tag (crane digest, 2026-12-14), so there is no newer build to move the pin to. It clears when the next LiveKit release is published and the pin moves."
+    expired_at: 2026-12-31
+  - id: CVE-2026-124747
+    purls:
+      - "pkg:apk/alpine/busybox@1.37.0-r31"
+      - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
+      - "pkg:apk/alpine/ssl_client@1.37.0-r31"
+    statement: "Alpine busybox in livekit/livekit-server:v1.13.11, nginx:alpine-slim, edoburu/pgbouncer:latest and versity/versitygw:v1.11.0. Alpine publishes the fix, but no build of the livekit, versitygw v1.11.0, nginx or pgbouncer tags carries it (2026-12-24): the current nginx and pgbouncer digests still ship 1.37.0-r31. Re-read on expiry."
+    expired_at: 2026-12-31
+  - id: CVE-2026-38754
+    purls:
+      - "pkg:apk/alpine/busybox@1.37.0-r31"
+      - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
+      - "pkg:apk/alpine/ssl_client@1.37.0-r31"
+    statement: "Alpine busybox in livekit/livekit-server:v1.13.11, nginx:alpine-slim, edoburu/pgbouncer:latest and versity/versitygw:v1.11.0. Alpine publishes the fix, but no build of the livekit, versitygw v1.11.0, nginx or pgbouncer tags carries it (2026-12-24): the current nginx and pgbouncer digests still ship 1.37.0-r31. Re-read on expiry."
+    expired_at: 2026-12-31
+  - id: CVE-2026-97044
+    purls:
+      - "pkg:golang/golang.org/x/net@v0.59.0"
+      - "pkg:golang/golang.org/x/net@v0.62.0"
+      - "pkg:golang/stdlib@v1.27.3"
+      - "pkg:golang/stdlib@v1.24.6"
+    statement: "Go code compiled into upstream binaries: livekit-server v1.13.11, versitygw v1.11.0 and gosu in postgres:17-alpine. Vexa cannot patch them, and no published build of livekit or versitygw is on golang.org/x/net 0.64.0 and Go 1.27.5 (2026-12-24: livekit v1.14.1 and versitygw v1.12.0 are on x/net 0.63.0 and Go 1.27.4)."
+    expired_at: 2026-12-31
+  - id: CVE-2026-97047
+    purls:
+      - "pkg:golang/golang.org/x/net@v0.59.0"
+      - "pkg:golang/golang.org/x/net@v0.62.0"
+      - "pkg:golang/stdlib@v1.27.3"
+      - "pkg:golang/stdlib@v1.24.6"
+    statement: "Go code compiled into upstream binaries: livekit-server v1.13.11, versitygw v1.11.0 and gosu in postgres:17-alpine. Vexa cannot patch them, and no published build of livekit or versitygw is on golang.org/x/net 0.64.0 and Go 1.27.5 (2026-12-24: livekit v1.14.1 and versitygw v1.12.0 are on x/net 0.63.0 and Go 1.27.4)."
+    expired_at: 2026-12-31
+  - id: CVE-2026-97048
+    purls:
+      - "pkg:golang/stdlib@v1.27.3"
+      - "pkg:golang/stdlib@v1.24.6"
+    statement: "Go standard library compiled into upstream binaries: livekit-server v1.13.11, versitygw v1.11.0 and gosu in postgres:17-alpine (current digest 2026-12-24 still builds gosu with Go 1.24.6). Vexa cannot patch them; no published build carries Go 1.27.5."
+    expired_at: 2026-12-31
+  - id: CVE-2026-97049
+    purls:
+      - "pkg:golang/stdlib@v1.27.3"
+      - "pkg:golang/stdlib@v1.24.6"
+    statement: "Go standard library compiled into upstream binaries: livekit-server v1.13.11, versitygw v1.11.0 and gosu in postgres:17-alpine (current digest 2026-12-24 still builds gosu with Go 1.24.6). Vexa cannot patch them; no published build carries Go 1.27.5."
+    expired_at: 2026-12-31
+  - id: CVE-2026-97053
+    purls:
+      - "pkg:golang/stdlib@v1.27.3"
+      - "pkg:golang/stdlib@v1.24.6"
+    statement: "Go standard library compiled into upstream binaries: livekit-server v1.13.11, versitygw v1.11.0 and gosu in postgres:17-alpine (current digest 2026-12-24 still builds gosu with Go 1.24.6). Vexa cannot patch them; no published build carries Go 1.27.5."
+    expired_at: 2026-12-31
+  - id: CVE-2026-97050
+    purls:
+      - "pkg:golang/stdlib@v1.27.3"
+    statement: "Go standard library compiled into livekit-server v1.13.11 and versitygw v1.11.0. No published build of either carries Go 1.27.5 (2026-12-24)."
+    expired_at: 2026-12-31
+  - id: CVE-2026-150246
+    purls:
+      - "pkg:deb/debian/login.defs@4.17.4-2"
+      - "pkg:deb/debian/passwd@4.17.4-2"
+    statement: "python:3.10-slim (base of the operator-built CPU transcription image). End of life and no longer rebuilt, so the fix (4.17.5-0+deb13u1) does not reach the tag; Vexa's own Dockerfile.cpu takes it with apt-get upgrade. The purl version drops the Debian epoch."
+    expired_at: 2026-12-31
+  - id: CVE-2026-150246
+    purls:
+      - "pkg:deb/ubuntu/login@4.13+dfsg1-4ubuntu3.2"
+      - "pkg:deb/ubuntu/passwd@4.13+dfsg1-4ubuntu3.2"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble. The tag is immutable; moving it moves the browser the bot joins meetings with. vexa-meet-join-env and vexa-lite take the fix with apt-get upgrade. The purl version drops the Debian epoch."
+    expired_at: 2026-12-31
+  - id: CVE-2026-136270
+    purls:
+      - "pkg:apk/wolfi/glibc-2.44@2.44-r9"
+      - "pkg:apk/wolfi/glibc-2.44-locale-posix@2.44-r9"
+      - "pkg:apk/wolfi/ld-linux-2.44@2.44-r9"
+      - "pkg:apk/wolfi/libcrypt1-2.44@2.44-r9"
+    statement: "litellm/litellm:v1.103.9 (llm-shim, off by default). No build on the v1.103 line carries the fix (v1.103.11 ships glibc 2.44-r9 and nodejs-26 26.13.0-r1), and v1.104 and later refuse to start without a master key, which this shim does not set (deploy/compose/llm-shim/README.md)."
+    expired_at: 2026-12-31
+  - id: CVE-2026-143945
+    purls:
+      - "pkg:apk/wolfi/nodejs-26@26.12.1-r2"
+    statement: "litellm/litellm:v1.103.9 (llm-shim, off by default). No build on the v1.103 line carries the fix (v1.103.11 ships glibc 2.44-r9 and nodejs-26 26.13.0-r1), and v1.104 and later refuse to start without a master key, which this shim does not set (deploy/compose/llm-shim/README.md)."
+    expired_at: 2026-12-31
+  - id: CVE-2026-146838
+    purls:
+      - "pkg:apk/wolfi/glibc-2.44@2.44-r9"
+      - "pkg:apk/wolfi/glibc-2.44-locale-posix@2.44-r9"
+      - "pkg:apk/wolfi/ld-linux-2.44@2.44-r9"
+      - "pkg:apk/wolfi/libcrypt1-2.44@2.44-r9"
+    statement: "litellm/litellm:v1.103.9 (llm-shim, off by default). A second advisory against the same glibc 2.44-r9 packages as CVE-2026-136270, fixed in 2.44-r34; the pinned digest is the current one for the tag (2026-12-24), and v1.104 and later refuse to start without a master key, which this stateless shim deliberately does not set (deploy/compose/llm-shim/README.md)."
+    expired_at: 2026-12-31
+  - id: CVE-2026-150312
+    purls:
+      - "pkg:pypi/pypdf@6.21.2"
+    statement: "litellm/litellm:v1.103.9 (llm-shim, off by default). pypdf inside LiteLLM's own image, fixed in 7.2.0; the pinned digest is the current one for the tag (2026-12-24), and v1.104 and later refuse to start without a master key, which this stateless shim deliberately does not set (deploy/compose/llm-shim/README.md). It clears when the shim's pin is decided and moved."
+    expired_at: 2026-12-31
+  - id: CVE-2026-124747
+    purls:
+      - "pkg:apk/alpine/busybox@1.38.0-r9"
+      - "pkg:apk/alpine/busybox-binsh@1.38.0-r9"
+      - "pkg:apk/alpine/ssl_client@1.38.0-r9"
+    statement: "postgres:17-alpine (Compose and Helm database). The digest re-pinned on 2026-12-24 is the current one for the tag (alpine 3.25.1) and ships busybox 1.38.0-r9; the fix, 1.38.0-r12, is not in a Docker Library build of the tag yet. It clears when the image is rebuilt and the digest pin moves with it."
+    expired_at: 2026-12-31
+  - id: CVE-2026-93750
+    purls:
+      - "pkg:npm/http-cache-semantics@4.2.0"
+    statement: "mcr.microsoft.com/playwright:v1.56.0-noble (base of vexa-lite and vexa-bot) and node:22-trixie-slim (base of the terminal image and of the mock-bot CI test image). http-cache-semantics is npm's own bundled dependency under each image's global npm, reached only while those images build; the terminal's runtime stage removes npm. The fix is 4.3.0; the pinned node digest is the current one for the tag (2026-12-24) and still bundles 4.2.0, and playwright is pinned to the immutable v1.56.0 tag, so only a Playwright version bump carries it, a release decision."
     expired_at: 2026-12-31

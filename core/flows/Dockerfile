@@ -3,7 +3,7 @@
 # The engine is stdlib-pure; the deps here are the production edges only: pyproject.toml's
 # [project].dependencies, installed from uv.lock exactly as gate:licenses classifies them, and none
 # of the dev group (pytest).
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 # The pinned base's Debian packages lag trixie-security (OpenSSL, zstd); `apt-get upgrade` takes the
 # archive's fixes without moving the base.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
