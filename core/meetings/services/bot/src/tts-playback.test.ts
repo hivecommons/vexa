@@ -181,6 +181,18 @@ function fakes(opts: { delayMs?: (text: string) => number; fail?: (text: string)
   check('and it finishes afterwards', f.synthesized.length === 4, f.synthesized.join('|'));
 }
 
+{
+  // Each voice prewarms on its own, and every one of them waits for the live line.
+  const f = fakes();
+  const lines = ['Stock line one.', 'Stock line two.'];
+  const tts = createTtsPlayback(() => {}, { synthesize: f.synthesize, player: f.player, prewarmLines: lines, prewarmVoices: ['auto', 'af_heart'], concurrency: 1 });
+  await sleep(20);                                    // the first stock line of both voices is being synthesized
+  await tts.speak('A live line spoken now.');
+  await sleep(SYNTH_MS * 3);
+  check('a prewarm of several voices finishes every one of them after a live line',
+    ['auto', 'af_heart'].every((v) => lines.every((s) => f.synthesized.includes(`${v}:${s}`))), f.synthesized.join('|'));
+}
+
 // ── the sentence splitter ──
 {
   const eq = (name: string, text: string, want: string[]) =>
