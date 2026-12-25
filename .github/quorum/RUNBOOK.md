@@ -92,8 +92,12 @@ the deployment pinned before.
    it. For hive-oke:
    ```bash
    git -C <quorum checkout> log -p -- deploy/base/values.yaml deploy/base/transcription.yaml \
-     deploy/hive-oke/transcription-rt-cpu.yaml
+     deploy/hive-oke/transcription-rt-cpu.yaml \
+     deploy/hive-oke/values.yaml deploy/hive-oke/transcription.yaml
    ```
+   `git log` does not follow the move onto the shared base, so the last two (the pre-move
+   paths) are what reach the pin-bump history before it; without them the log stops at the
+   move commit itself.
 2. **Check for a schema or chart step.** If the bad bump crossed a chart minor version or ran an
    admin-api migration, follow the Rollback section of `docs/docs/upgrade-from-0-12.mdx` and of
    the matching `core/identity/services/admin-api/src/admin_api/schema/MIGRATION-*.md` first. A
