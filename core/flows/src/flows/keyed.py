@@ -138,16 +138,17 @@ def fire_due(db: DB, registry: Registry, clock: Clock, *, catchup_s: float = CAT
     created = 0
     for scope, name, key, at, event_type, payload, armed_at in rows:
         flow = registry.newest(scope, name)
-        if flow is None:
-            continue                  # retired or not loaded: the row waits for its flow, or for cleanup
         # LATENESS COUNTS FROM WHEN THE WORKER COULD FIRST HAVE FIRED IT: the slot, or the moment the
         # row was armed or moved if that came after the slot. An invite forwarded twenty minutes into
         # a meeting arms a row whose time has passed; that is not a miss, it is due now.
-        if now - max(float(at), float(armed_at or 0)) > catchup_s:
+        late = now - max(float(at), float(armed_at or 0)) > catchup_s
+        if flow is None and not late:
+            continue                  # retired or not loaded: the row waits for its flow until it is late
+        if late:
             db.execute("UPDATE keyed_schedule SET status = 'missed', updated_at = :now WHERE "
                        "scope = :sc AND flow = :f AND key = :k AND status = 'armed'",
                        {"now": now, "sc": scope, "f": name, "k": key})
-            _log.warning("keyed fire %s/%s missed by %.0fs", flow.ident, key, now - float(at))
+            _log.warning("keyed fire %s/%s/%s missed by %.0fs", scope, name, key, now - float(at))
             continue
         refs = {**(loads(payload) if payload else {}), "_key": key, "fire_at": float(at),
                 "_event_type": event_type}

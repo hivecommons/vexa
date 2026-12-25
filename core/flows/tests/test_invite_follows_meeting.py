@@ -123,3 +123,20 @@ def test_a_row_armed_in_time_and_left_unfired_past_the_catch_up_is_missed():
     clock.advance(86400 - 60 + keyed.CATCHUP_S + 30)   # the worker was down past the catch-up
     assert keyed.fire_due(db, reg, clock) == 0
     assert [s for (s,) in db.execute("SELECT status FROM keyed_schedule")] == ["missed"]
+
+
+def test_due_rows_of_a_retired_flow_do_not_hold_back_a_live_one():
+    """`fire_due` takes 200 due rows a pass. A row whose flow is gone is `missed` once it is late, so it
+    leaves the batch; a younger one keeps waiting for its flow."""
+    db, clock, reg = _rig()
+    _send(db, reg, clock, _ics(), "m1")
+    clock.advance(86400 - 60 + 1)
+    dead = [(f"dead-{n}", START - 3600) for n in range(201)] + [("young", clock.now() - 1)]
+    for key, at in dead:
+        db.execute("INSERT INTO keyed_schedule (scope, flow, key, fire_at, status, version, event_type, "
+                   "person, payload, updated_at) VALUES ('user:7', 'gone', :k, :at, 'armed', 1, "
+                   "'calendar.event.updated', '7', '{}', :at)", {"k": key, "at": at})
+    assert keyed.fire_due(db, reg, clock) == 0, "the first batch is all dead rows"
+    assert keyed.fire_due(db, reg, clock) == 1, "the live one fires behind them"
+    left = dict(db.execute("SELECT status, COUNT(*) FROM keyed_schedule GROUP BY status"))
+    assert left == {"missed": 201, "fired": 1, "armed": 1}
