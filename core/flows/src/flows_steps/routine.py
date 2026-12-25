@@ -546,12 +546,13 @@ def announce_refusals(db, *, limit: int = 20) -> int:
     and day) into its routine's chat, once. Returns how many were posted."""
     from flows.db import loads
     rows = db.execute("SELECT reaction_id, subject_refs, flow, scratch FROM reaction "
-                      "WHERE event_type = 'schedule.refused' ORDER BY created_at LIMIT :n",
-                      {"n": int(limit) * 5})
+                      "WHERE event_type = 'schedule.refused' "
+                      "AND COALESCE(scratch, '') NOT LIKE :noticed ORDER BY created_at LIMIT :n",
+                      {"noticed": '%"noticed"%', "n": int(limit) * 5})
     posted = 0
     for rid, refs_raw, ident, scratch_raw in rows:
         scratch = loads(scratch_raw) if scratch_raw else {}
-        if (scratch or {}).get("noticed") or posted >= limit:
+        if posted >= limit:
             continue
         refs = loads(refs_raw) if refs_raw else {}
         uid, scope, name = str(refs.get("uid") or ""), str(refs.get("scope") or ""), str(refs.get("flow") or "")

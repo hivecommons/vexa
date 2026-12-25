@@ -405,6 +405,22 @@ def test_the_refusal_is_posted_into_the_routines_chat_once(monkeypatch):
     assert "daily limit" in text
 
 
+def test_a_new_refusal_is_posted_behind_more_announced_ones_than_one_read_takes(monkeypatch):
+    from flows_steps import common, routine
+    db, clock, reg = _capped(4, cap=2)
+    for n in range(101):                        # one read takes limit * 5 = 100 rows
+        db.execute("INSERT INTO reaction (reaction_id, source_event_id, event_type, subject_refs, flow, "
+                   "flow_version, step, status, attempt, next_run_at, scratch, created_at, updated_at) "
+                   "VALUES (:r, :r, 'schedule.refused', '{}', 'user:42/sweep', 1, 'note', 'failed', 0, "
+                   "0, :s, 0, 0)", {"r": f"old-{n}", "s": json.dumps({"noticed": True})})
+    posts = []
+    monkeypatch.setattr(routine, "http", lambda m, u, h, b=None, timeout=20: (
+        posts.append(b["prompt"]) or (200, {"ok": True})))
+    monkeypatch.setattr(common, "AGENT_API", "http://agent-api.test")
+    assert routine.announce_refusals(db) == 1
+    assert "daily limit" in posts[0]
+
+
 def test_a_wake_with_nothing_new_is_asked_for_one_checked_line(agent_api):
     db, clock, reg = _routine_rig()
     clock.advance(31)
