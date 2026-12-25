@@ -47,6 +47,9 @@ const TTS_PCM_BYTES_PER_MS = (TTS_PCM_RATE_HZ * TTS_PCM_BYTES_PER_SAMPLE) / 1000
 /** The player's buffer target. paplay's default (about 2 s) holds a short first sentence back until
  *  the buffer fills or the input ends; this starts it within a few tens of milliseconds. */
 export const TTS_PLAYER_LATENCY_MS = 40;
+/** A TTS request with no bytes moving for this long is abandoned. The service answers only once the
+ *  whole sentence is synthesized, so this sits well above the slowest synthesis. */
+export const TTS_REQUEST_TIMEOUT_MS = 60_000;
 const PAPLAY_ARGS = ['--raw', '--format=s16le', `--rate=${TTS_PCM_RATE_HZ}`, '--channels=1', '--device=tts_sink',
   `--latency-msec=${TTS_PLAYER_LATENCY_MS}`];
 
@@ -235,7 +238,9 @@ export function conditionPcm(pcm: Buffer): Buffer {
 }
 
 /** The Vexa TTS service (OpenAI-compatible /v1/audio/speech, raw 24 kHz s16le PCM). */
-export function ttsServiceSynthesize(log: (m: string) => void, env: NodeJS.ProcessEnv = process.env): Synthesize {
+export function ttsServiceSynthesize(
+  log: (m: string) => void, env: NodeJS.ProcessEnv = process.env, timeoutMs = TTS_REQUEST_TIMEOUT_MS,
+): Synthesize {
   return (text, voice) => new Promise<Readable | null>((resolve) => {
     const base = env.TTS_SERVICE_URL?.trim();
     if (!base) { log('[tts] TTS_SERVICE_URL not set — speak is a no-op'); resolve(null); return; }
@@ -259,11 +264,15 @@ export function ttsServiceSynthesize(log: (m: string) => void, env: NodeJS.Proce
       if (res.statusCode !== 200) {
         let body = ''; res.on('data', (c) => (body += c));
         res.on('end', () => { log(`[tts] service ${res.statusCode}: ${body.slice(0, 120)}`); resolve(null); });
+        res.on('error', () => resolve(null));
         return;
       }
       resolve(res);
     });
     req.on('error', (e) => { log(`[tts] request error: ${String(e)}`); resolve(null); });
+    // Lines are strictly serial: a request that never ends would hold every later line behind it.
+    // Destroying it resolves null before the response, and errors the response stream after it.
+    req.setTimeout(timeoutMs, () => req.destroy(new Error(`no answer from the TTS service in ${timeoutMs} ms`)));
     req.write(postData); req.end();
   });
 }

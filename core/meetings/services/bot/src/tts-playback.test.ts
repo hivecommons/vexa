@@ -5,11 +5,13 @@
  * every voice the bot starts with, and each clip is conditioned (no DC offset, faded edges).
  *   npx tsx src/tts-playback.test.ts
  */
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { PassThrough, type Readable } from 'node:stream';
 import {
   conditionPcm, createTtsPlayback, prewarmLinesFromEnv, prewarmVoicesFromEnv, splitSentences, synthConcurrencyFromEnv,
   TTS_CACHE_MAX_CHARS, TTS_FADE_MS, TTS_PCM_RATE_HZ, TTS_PREWARM_MAX_LINE_CHARS, TTS_PREWARM_MAX_LINES,
-  TTS_SENTENCE_MAX_CHARS, TtsIncompleteError, type Player, type Synthesize,
+  TTS_SENTENCE_MAX_CHARS, TtsIncompleteError, ttsServiceSynthesize, type Player, type Synthesize,
 } from './tts-playback.js';
 import { DEFAULT_LISTENING_TONE_TRIGGER, renderListeningTone, toneDurationMs } from './listening-tone.js';
 
@@ -275,6 +277,35 @@ function fakes(opts: { delayMs?: (text: string) => number; fail?: (text: string)
     player: { start() { throw new Error('no paplay'); } },
   });
   check('a failing audio path drops the tone silently', (await broken.speak(DEFAULT_LISTENING_TONE_TRIGGER)) === 0);
+}
+
+// ── a TTS service that stops answering ──
+{
+  let mode: 'silent' | 'half' | 'error-half' | 'ok' = 'silent';
+  const server = createServer((req, res) => {
+    req.resume();
+    if (mode === 'silent') return;
+    if (mode === 'error-half') { res.writeHead(503); res.write('busy'); return; }
+    res.writeHead(200);
+    if (mode === 'half') { res.write(clip(1000, 100)); return; }
+    res.end(clip(1000));
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const env = { TTS_SERVICE_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
+  const f = fakes();
+  const tts = createTtsPlayback(() => {}, { synthesize: ttsServiceSynthesize(() => {}, env, 200), player: f.player, prewarmLines: [] });
+  for (const stalled of ['silent', 'half', 'error-half'] as const) {
+    mode = stalled;
+    const outcome = await Promise.race([
+      tts.speak(`A line the service stalls on: ${stalled}.`).then(() => 'spoken', (e) => (e instanceof TtsIncompleteError ? 'failed' : String(e))),
+      sleep(3000).then(() => 'hung'),
+    ]);
+    check(`a stalled TTS request fails the line instead of hanging it (${stalled})`, outcome === 'failed', outcome);
+  }
+  mode = 'ok';
+  check('and the next line is spoken', (await tts.speak('The service answers again.')) === CLIP_MS);
+  server.closeAllConnections();
+  server.close();
 }
 
 // ── env ──
