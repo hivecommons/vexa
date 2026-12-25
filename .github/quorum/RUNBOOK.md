@@ -5,9 +5,9 @@ image built here misbehaves on a deployment. How the tooling works is in [README
 this page is what to do when it goes wrong.
 
 Nothing here upgrades or rolls back a cluster by itself. Deployments pin an exact tag and digest
-in their own repository (for hive-oke: `deploy/hive-oke/values.yaml` and
-`deploy/hive-oke/transcription.yaml` in hivecommons/quorum), so a deployment only changes when
-that pin changes.
+in their own repository (for hive-oke: `deploy/base/values.yaml`, `deploy/base/transcription.yaml`
+and `deploy/hive-oke/transcription-rt-cpu.yaml` in hivecommons/quorum), so a deployment only
+changes when those pins change.
 
 ## Is the fork healthy?
 
@@ -91,7 +91,8 @@ the deployment pinned before.
 1. **Find the last good pin.** In the deploying repository, the previous pin-bump commit holds
    it. For hive-oke:
    ```bash
-   git -C <quorum checkout> log -p -- deploy/hive-oke/values.yaml deploy/hive-oke/transcription.yaml
+   git -C <quorum checkout> log -p -- deploy/base/values.yaml deploy/base/transcription.yaml \
+     deploy/hive-oke/transcription-rt-cpu.yaml
    ```
 2. **Check for a schema or chart step.** If the bad bump crossed a chart minor version or ran an
    admin-api migration, follow the Rollback section of `docs/docs/upgrade-from-0-12.mdx` and of
@@ -101,9 +102,11 @@ the deployment pinned before.
    and every tag and digest together), then apply it with a chart checked out at that same
    commit. For hive-oke, from `deploy/hive-oke/` in hivecommons/quorum:
    ```bash
+   git clone https://github.com/hivecommons/vexa.git /tmp/hivecommons-vexa   # skip if already cloned
+   git -C /tmp/hivecommons-vexa fetch origin
    git -C /tmp/hivecommons-vexa checkout <previous vexaCommit>
    KUBE_CONTEXT=hive-oke VEXA_CHART=/tmp/hivecommons-vexa/deploy/helm/charts/vexa ./install.sh
-   KUBE_CONTEXT=hive-oke ./smoke.sh
+   KUBE_CONTEXT=hive-oke bash ../base/smoke.sh
    ```
 4. **Fix forward here.** Revert or fix the change on `main`. The push builds a new
    `main-<short sha>-quorum` set, which the deployment can pin once it passes its smoke test.
