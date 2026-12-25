@@ -33,6 +33,7 @@ apart and compare.
 | `instance` | this replica's lease name (`SIGNALS_INSTANCE`, or host plus a random suffix) | matching logs to a replica |
 | `sources` | the meetings and rooms this replica holds the lease for | it is empty during live meetings |
 | `lines_scored` | lines the signal model scored | it stays flat during live meetings |
+| `lines_unscored` | lines buffered without a score, counted by reason: `no_model` (no usable model key), `model_refused` (the model rejected the call or its answer was unusable), `wakes_cap`, `cost_cap` | `no_model` or `model_refused` rises |
 | `model_retries` | batches not scored because the signal model did not answer, or answered 429 or 5xx; each is retried after a backoff | it keeps rising |
 | `wakes_sent` | wakes flows-api took off signals' hands, including the ones counted in `wakes_dropped` | never on its own |
 | `wakes_dropped` | wakes that woke nobody: flows-api unset, refused with HTTP 400, or no flow reacts | it rises with `wakes_sent` |
@@ -48,8 +49,10 @@ fix it.
 
 ### `lines_scored` stays flat while meetings are live
 
-Either the policy is off, signals has no model key, or the model does not answer (then
-`model_retries` rises too; see below). In the logs (`kubectl -n vexa logs
+Either the policy is off, signals has no model key, the model refuses the call, or the model does not
+answer (then `model_retries` rises; see below). `lines_unscored` tells the middle two apart:
+`no_model` is a missing key, `model_refused` is a model that rejected the call (look for
+`model call refused` in the logs; the reason follows it). In the logs (`kubectl -n vexa logs
 deploy/vexa-vexa-signals`, or `make -C deploy/compose logs`) look for `signal model has no key`.
 Check `_global/POLICIES.md` names `transcript_signals: on` and a `model_signals`, and that the key was
 put in the credential broker (`python -m credential_broker.signals_key put <name>` in that

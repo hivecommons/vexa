@@ -1,0 +1,1 @@
+- **signals `/health` says why lines go unscored.** `lines_unscored` counts them by reason (`no_model`, `model_refused`, `wakes_cap`, `cost_cap`), so a refused model or a missing key no longer looks like a quiet meeting. See runbooks/signals.md.
