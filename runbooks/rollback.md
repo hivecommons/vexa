@@ -15,7 +15,7 @@ roll back, and do not assume a data pass is reversible.
 
 - Gateway: `curl -sf <gateway-url>/health` must return success. A failure here is user-visible, but
   success only says the gateway process is up: it calls nothing behind it.
-- API path: `curl -sf -H "X-API-Key: <user-api-key>" <gateway-url>/bots/status` must return success.
+- API path: `curl -sSf -H "X-API-Key: <user-api-key>" <gateway-url>/bots/status` must return success.
   It goes through the gateway, admin-api, meeting-api and the database. Use a user key with the `bot`
   or `tx` scope; a 401 or 403 means the key is wrong for this check, while a 5xx or a timeout is
   user-visible.
