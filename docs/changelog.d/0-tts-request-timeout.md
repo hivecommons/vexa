@@ -1,0 +1,1 @@
+- **A stalled TTS service no longer silences the bot.** A speech synthesis request that stops answering is abandoned after 60 seconds and that line is reported as failed, instead of holding every later line behind it until the meeting ends.
