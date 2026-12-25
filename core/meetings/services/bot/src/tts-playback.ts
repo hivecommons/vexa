@@ -313,7 +313,7 @@ export function createTtsPlayback(
   let current: { kill(): void } | null = null;
   let generation = 0;                                 // bumped by stop(): a line in progress ends
   let speaking = 0;                                   // lines being spoken (a prewarm yields to them)
-  let idle: (() => void) | null = null;
+  const idle: Array<() => void> = [];                 // the prewarms waiting for the lines to end, one per voice
 
   const cacheable = (text: string) => text.length <= TTS_CACHE_MAX_CHARS;
   const remember = (key: string, pcm: Buffer): void => {
@@ -364,7 +364,7 @@ export function createTtsPlayback(
     for (const sentence of lines.flatMap(splitSentences)) {
       if (!cacheable(sentence) || cache.has(keyOf(voice, sentence))) continue;
       // A line being spoken has the TTS service to itself; the prewarm goes on after it.
-      while (speaking > 0) await new Promise<void>((r) => { idle = r; });
+      while (speaking > 0) await new Promise<void>((r) => { idle.push(r); });
       await fetchPcm(sentence, voice);
     }
   };
@@ -407,7 +407,7 @@ export function createTtsPlayback(
       return 0;
     } finally {
       speaking--;
-      if (speaking === 0 && idle) { const wake = idle; idle = null; wake(); }
+      if (speaking === 0) for (const wake of idle.splice(0)) wake();
     }
   };
 
@@ -479,7 +479,7 @@ export function createTtsPlayback(
       return playedMs;
     } finally {
       speaking--;
-      if (speaking === 0 && idle) { const wake = idle; idle = null; wake(); }
+      if (speaking === 0) for (const wake of idle.splice(0)) wake();
       warm(voice);
     }
   };

@@ -1,0 +1,1 @@
+- **Voice bots finish preparing their stock lines in every configured voice.** With more than one voice in `BOT_TTS_PREWARM_VOICES`, a line spoken while the `BOT_TTS_PREWARM` lines were still being synthesized could stop the preparation for all but one voice, so those voices waited for the TTS service the first time they said a stock line. See [Configuration](/configuration).
