@@ -13,7 +13,12 @@ roll back, and do not assume a data pass is reversible.
 
 ## 1. Confirm the impact
 
-- Gateway: `curl -sf <gateway-url>/health` must return success. A failure here is user-visible.
+- Gateway: `curl -sf <gateway-url>/health` must return success. A failure here is user-visible, but
+  success only says the gateway process is up: it calls nothing behind it.
+- API path: `curl -sSf -H "X-API-Key: <user-api-key>" <gateway-url>/bots/status` must return success.
+  It goes through the gateway, admin-api, meeting-api and the database. Use a user key with the `bot`
+  or `tx` scope; a 401 or 403 means the key is wrong for this check, while a 5xx or a timeout is
+  user-visible.
 - Note the bad tag and the last known good tag (`YYMMDD-HHMM`, or the `vX.Y.Z` of the release).
   `releases/` holds the frozen records per release.
 
@@ -46,7 +51,7 @@ make up
 
 ## 3. Verify
 
-- `GET /health` on the gateway succeeds, and every Deployment reports Ready
+- Both checks from step 1 succeed, and every Deployment reports Ready
   (`kubectl -n vexa get deploy`) or every compose service is `healthy` (`make -C deploy/compose ps`).
 - Start one test bot and confirm it joins and a transcript segment arrives.
 - Check the logs of `admin-api` for schema or boot refusals (`make -C deploy/compose logs` or
