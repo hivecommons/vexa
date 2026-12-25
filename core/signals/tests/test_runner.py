@@ -555,3 +555,104 @@ def test_a_retracted_line_leaves_the_buffer_and_never_reaches_the_wake():
     sent = asyncio.run(go())
     assert sent[0]["data"]["reason"] == "addressed"
     assert [b["segment_id"] for b in sent[0]["data"]["buffer"]] == ["seg-2", "seg-3"]
+
+
+def test_a_task_whose_lease_moved_stops_and_leaves_the_new_owners_lease(monkeypatch):
+    import meeting_signals.runner as runner_mod
+    monkeypatch.setattr(runner_mod, "RENEW_S", 0.0)
+
+    async def go():
+        r = fakeredis.FakeAsyncRedis(decode_responses=True)
+        calls, sent = [], []
+        runner, src = make(r, "A", calls, sent)
+        await hint(r, src)
+        await say(r, 1, "Vexa, please write that down")
+        await r.set(f"sig:lease:meeting:{ROW}", "B")
+        await asyncio.wait_for(SourceTask(runner, src, ROW, 0).run(), 5)
+        return calls, sent, await r.get(f"sig:lease:meeting:{ROW}")
+
+    calls, sent, lease = asyncio.run(go())
+    assert calls == [] and sent == [] and lease == "B"
+
+
+def test_an_unconfirmed_wake_is_resent_with_the_same_id_before_anything_new_is_read(monkeypatch):
+    import meeting_signals.runner as runner_mod
+    monkeypatch.setattr(runner_mod, "BACKOFF_S", (0.01,))
+    attempts = []
+
+    def flaky(req):
+        attempts.append(json.loads(req.content))
+        return httpx.Response(503 if len(attempts) < 3 else 202, json={"reactions_created": 1})
+
+    async def go():
+        r = fakeredis.FakeAsyncRedis(decode_responses=True)
+        runner, src = make(r, "A", [], [])
+        runner.emitter = FlowsEmitter("http://flows", "s", transport=httpx.MockTransport(flaky))
+        await hint(r, src)
+        await say(r, 1, "Vexa, please write that down")
+        await runner.discover_once()
+        await runner.supervise_once()
+
+        async def delivered():
+            return runner.wakes_sent == 1
+        ok = await until(delivered)
+        for t in runner.tasks.values():
+            t.cancel()
+        await asyncio.gather(*runner.tasks.values(), return_exceptions=True)
+        state = await runner.store.load("meeting", ROW)
+        return ok, state.pending
+
+    ok, pending = asyncio.run(go())
+    assert ok and pending is None
+    assert len(attempts) == 3 and attempts[0] == attempts[1] == attempts[2]
+
+
+@pytest.mark.parametrize("holder,busy", [("unit-7-signal", True), ("unit-7", False), (None, False)])
+def test_only_a_signal_turn_holding_the_chat_counts_as_running(holder, busy):
+    async def go():
+        r = fakeredis.FakeAsyncRedis(decode_responses=True)
+        runner, src = make(r, "A", [], [])
+        src.wake_chat = lambda sid, brief: "meet-42"
+        if holder:
+            await r.set("session:meet-42:lease", holder)
+        return await SourceTask(runner, src, ROW, 0)._turn_running(None)
+
+    assert asyncio.run(go()) is busy
+
+
+def test_an_unreadable_chat_lease_does_not_hold_back_a_wake():
+    class Broken:
+        async def get(self, key):
+            raise ConnectionError("redis away")
+
+    async def go():
+        runner, src = make(fakeredis.FakeAsyncRedis(decode_responses=True), "A", [], [])
+        src.wake_chat = lambda sid, brief: "meet-42"
+        runner.redis = Broken()
+        return await SourceTask(runner, src, ROW, 0)._turn_running(None)
+
+    assert asyncio.run(go()) is False
+
+
+def test_the_runner_loop_survives_a_failing_turn(monkeypatch):
+    real_sleep = asyncio.sleep
+
+    async def no_wait(_seconds):
+        await real_sleep(0)
+
+    async def go():
+        runner, _ = make(fakeredis.FakeAsyncRedis(decode_responses=True), "A", [], [])
+        monkeypatch.setattr(asyncio, "sleep", no_wait)
+        turns = []
+
+        async def turn():
+            turns.append(1)
+            if len(turns) == 1:
+                raise RuntimeError("one bad turn")
+            raise asyncio.CancelledError
+
+        with pytest.raises(asyncio.CancelledError):
+            await runner._loop(turn, 0)
+        return len(turns)
+
+    assert asyncio.run(go()) == 2
