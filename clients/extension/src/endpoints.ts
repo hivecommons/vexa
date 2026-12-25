@@ -71,3 +71,13 @@ export function resolveEndpoints(cfg: EndpointConfig = {}): ResolvedEndpoints {
     gatewayUrl: explicit(cfg.gatewayUrl) || preset.gatewayUrl,
   };
 }
+
+/**
+ * ws.v1 § Connect: a browser `WebSocket` cannot set a header, so the API key travels in the
+ * subprotocol list. Returns `undefined` (offer nothing) when there is no key, or when the key
+ * holds a character a subprotocol token cannot carry (the constructor would throw).
+ */
+export function wsProtocols(apiKey: string | undefined): string[] | undefined {
+  if (!apiKey || !/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/.test(apiKey)) return undefined;
+  return ['vexa.v1', `vexa.key.${apiKey}`];
+}

@@ -12,7 +12,7 @@
  */
 import { createTranscriptManager, groupSegments, type TranscriptSegment } from './transcript-rendering';
 import { type CaptureStatus, isActive } from './capture-liveness';
-import { resolveEndpoints, normalizeDeployment, DEFAULT_DEPLOYMENT } from './endpoints';
+import { resolveEndpoints, normalizeDeployment, DEFAULT_DEPLOYMENT, wsProtocols } from './endpoints';
 
 interface PanelState {
   status: CaptureStatus;
@@ -84,7 +84,7 @@ function connectFeed(): void {
   if (txWs && (txWs.readyState === WebSocket.OPEN || txWs.readyState === WebSocket.CONNECTING)) return;
   const base = gatewayBase();
   try {
-    const ws = new WebSocket(base.replace(/^http/, 'ws') + '/ws');
+    const ws = new WebSocket(base.replace(/^http/, 'ws') + '/ws', wsProtocols(cfg.apiKey));
     txWs = ws;
     ws.onopen = () => {
       if (state.platform && state.nativeMeetingId)
