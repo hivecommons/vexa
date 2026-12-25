@@ -6,7 +6,7 @@
  * Run: npx tsx src/endpoints.test.ts
  */
 import {
-  resolveEndpoints, normalizeDeployment, DEFAULT_DEPLOYMENT, DEPLOYMENT_PRESETS,
+  resolveEndpoints, normalizeDeployment, DEFAULT_DEPLOYMENT, DEPLOYMENT_PRESETS, wsProtocols,
 } from './endpoints.js';
 
 let failed = 0;
@@ -75,6 +75,14 @@ const check = (name: string, cond: boolean, detail = ''): void => {
   // A non-empty override with surrounding whitespace is trimmed, then wins.
   const t = resolveEndpoints({ ingestUrl: '  wss://trimmed/ingest  ' });
   check('whitespace-wrapped override is trimmed then wins', t.ingestUrl === 'wss://trimmed/ingest', t.ingestUrl);
+}
+
+// ── /ws credential: the key rides the subprotocol list (ws.v1 § Connect) ──
+{
+  const p = wsProtocols('vxa_abc-123');
+  check('key → vexa.v1 + vexa.key.<key> subprotocols', JSON.stringify(p) === '["vexa.v1","vexa.key.vxa_abc-123"]', JSON.stringify(p));
+  check('no key → no subprotocols', wsProtocols('') === undefined && wsProtocols(undefined) === undefined);
+  check('key that is not a subprotocol token → no subprotocols', wsProtocols('bad key,x') === undefined);
 }
 
 if (failed) { console.error(`\n❌ endpoints: ${failed} check(s) FAILED.`); throw new Error(`${failed} failed`); }

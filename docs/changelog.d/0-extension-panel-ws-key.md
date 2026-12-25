@@ -1,0 +1,1 @@
+- **The extension side panel's live transcript connects to the gateway.** It now sends the API key on `/ws` as the `vexa.key.<key>` subprotocol; before, a compose, helm or lite gateway refused the socket with `missing_api_key`.
