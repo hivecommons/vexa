@@ -112,6 +112,9 @@ class Listener:
         self.source = dict(source)                       # {"kind": …, "id": …}
         self.scorer, self.caps, self.now = scorer, caps, now
         self.context: deque = deque(maxlen=CONTEXT_LINES)
+        #: full refusal reasons already named in the log, once each — the counter in ``State``
+        #: (which outlives a process) counts them by bucket, not by reason
+        self.refusals_said: set = set()
 
     def seed_context(self, lines: list) -> None:
         for line in lines[-CONTEXT_LINES:]:
@@ -125,10 +128,16 @@ class Listener:
         return self.caps.wakes * (1 + int(max(0.0, self.now() - state.opened) // 3600))
 
     def _refuse(self, state: State, why: str) -> None:
-        if why not in state.refusals:
+        """Count the line under its reason's bucket — the text before the first colon:
+        ``no_model``, ``model_refused``, ``wakes_cap``, ``cost_cap``, the keys /health's
+        ``lines_unscored`` reports — and name the full reason in the log once, so an operator
+        can tell a wrong endpoint (``model_refused: HTTP 404``) from an unusable answer."""
+        if why not in self.refusals_said:
+            self.refusals_said.add(why)
             log.warning("source %s:%s — model call refused: %s (the line is buffered, unscored)",
                         self.source["kind"], self.source["id"], why)
-        state.refusals[why] = state.refusals.get(why, 0) + 1
+        bucket = why.split(":", 1)[0]
+        state.refusals[bucket] = state.refusals.get(bucket, 0) + 1
 
     async def take(self, state: State, lines: list, brief: Brief) -> tuple:
         """Score ``lines`` (one batch; each a ``Line`` or ``(Line, mode)``) into ``state``. Returns
@@ -195,7 +204,7 @@ class Listener:
                                     "brief_version": brief.version, "at": round(now, 3)})
                 batch.append(scores)
             elif why:
-                self._refuse(state, why.split(":")[0])
+                self._refuse(state, why)
             state.buffer.append({"segment_id": line.segment_id, "speaker": line.speaker, "text": line.text,
                                  "start": float(line.start), "scores": scores})
             if state.since is None:

@@ -52,7 +52,9 @@ fix it.
 Either the policy is off, signals has no model key, the model refuses the call, or the model does not
 answer (then `model_retries` rises; see below). `lines_unscored` tells the middle two apart:
 `no_model` is a missing key, `model_refused` is a model that rejected the call (look for
-`model call refused` in the logs; the reason follows it). In the logs (`kubectl -n vexa logs
+`model call refused` in the logs; the reason follows it — `HTTP 404` is a wrong model or
+endpoint, `endpoint refused` a base URL the guard would not allow, and anything else names
+what was unusable about the answer). In the logs (`kubectl -n vexa logs
 deploy/vexa-vexa-signals`, or `make -C deploy/compose logs`) look for `signal model has no key`.
 Check `_global/POLICIES.md` names `transcript_signals: on` and a `model_signals`, and that the key was
 put in the credential broker (`python -m credential_broker.signals_key put <name>` in that

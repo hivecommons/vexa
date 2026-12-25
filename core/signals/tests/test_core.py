@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 
 from meeting_signals import brief as briefs
@@ -62,6 +64,34 @@ def test_a_refused_answer_leaves_the_line_unscored_but_buffered():
     st = State()
     ann, batch = run(Listener(SRC, scorer=bad, caps=Caps(30, 1.0)).take(st, lines("x"), briefs.DEFAULT))
     assert ann == [] and batch == [] and st.buffer[0]["scores"] == {} and st.refusals == {"model_refused": 1}
+
+
+def test_a_refusal_names_its_reason_in_the_log(caplog):
+    """The runbook's `lines_scored stays flat` step sends an operator to the `model call refused`
+    line to tell a wrong endpoint from an unusable answer, so the reason must reach the log — while
+    the counter stays bucketed, which is what /health's `lines_unscored` counts."""
+    async def bad(asks, line, ctx):
+        raise ModelRefused("HTTP 404")
+    st = State()
+    with caplog.at_level(logging.WARNING, logger="signals.core"):
+        run(Listener(SRC, scorer=bad, caps=Caps(30, 1.0)).take(st, lines("x"), briefs.DEFAULT))
+    assert st.refusals == {"model_refused": 1}
+    assert "model call refused: model_refused: HTTP 404" in caplog.text
+
+
+def test_each_distinct_refusal_reason_is_named_in_the_log_once(caplog):
+    """A source can refuse for one reason and keep refusing for another (a blip, then a wrong
+    endpoint): each distinct reason is named once, and a repeat is counted, not re-logged."""
+    async def bad(asks, line, ctx):
+        raise ModelRefused("HTTP 404" if line.segment_id == "s0" else "HTTP 401")
+    st = State()
+    lst = Listener(SRC, scorer=bad, caps=Caps(30, 1.0))
+    with caplog.at_level(logging.WARNING, logger="signals.core"):
+        run(lst.take(st, lines("a", "b"), briefs.DEFAULT))
+        run(lst.take(st, lines("a"), briefs.DEFAULT))
+    assert st.refusals == {"model_refused": 3}
+    assert caplog.text.count("model call refused") == 2
+    assert "model_refused: HTTP 404" in caplog.text and "model_refused: HTTP 401" in caplog.text
 
 
 def test_context_is_the_preceding_lines_capped_at_24():
