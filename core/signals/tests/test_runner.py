@@ -391,6 +391,36 @@ def test_health_counts_batches_the_model_did_not_answer(monkeypatch):
     assert health["lines_scored"] == 0
 
 
+def test_health_counts_lines_the_model_refused():
+    # a refused model (wrong name, 404) leaves lines_scored flat and model_retries at 0, so without
+    # this counter /health reads like a quiet meeting
+    def refused(req):
+        return httpx.Response(404, json={"error": {"message": "no such model"}})
+
+    async def go():
+        r = fakeredis.FakeAsyncRedis(decode_responses=True)
+        src = MeetingFeed(r, BriefReader("http://agent", "s", transport=agent(ON)), consumer="A")
+        runner = Runner(r, [src], KeySource(env={}), FlowsEmitter("http://flows", "s", transport=flows([])),
+                        me="A", usd_per_mtok=2.0, model_transport=httpx.MockTransport(refused))
+        assert runner.health()["lines_unscored"] == {}
+        await hint(r, src)
+        await say(r, 1, "we decide to go with option b")
+        await runner.discover_once()
+        await runner.supervise_once()
+
+        async def counted():
+            return bool(runner.health()["lines_unscored"])
+        ok = await until(counted)
+        for t in runner.tasks.values():
+            t.cancel()
+        await asyncio.gather(*runner.tasks.values(), return_exceptions=True)
+        return ok, runner.health()
+
+    ok, health = asyncio.run(go())
+    assert ok
+    assert health["lines_unscored"] == {"model_refused": 1}
+
+
 def test_an_addressed_interim_still_wakes_when_its_batch_is_retried_after_a_model_outage(monkeypatch):
     # the interim's own heard entry was recorded before take raised, so the retry read it back as
     # context of itself: never buffered, never woke, and its final is suppressed by heard by design

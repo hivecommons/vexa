@@ -21,6 +21,7 @@ import asyncio
 import dataclasses
 import logging
 import time
+from collections import Counter
 from typing import Optional
 
 from . import keys as keys_mod
@@ -180,6 +181,7 @@ class SourceTask:
                     self.listener.seed_context(await self.src.context(self.sid, first, 24))
                     seeded = True
                 annotations, batch = [], []
+                refused_before = Counter(self.state.refusals)
                 if lines:
                     self.listener.scorer = await self._scorer(policy, brief.model_tier)
                     try:
@@ -214,6 +216,7 @@ class SourceTask:
                     await store.commit(self.kind, self.sid, me, self.state, annotations,
                                        [(l[0] if isinstance(l, tuple) else l).segment_id for l in lines])
                     r.lines_scored += len(annotations)
+                    r.lines_unscored.update(Counter(self.state.refusals) - refused_before)
                     await self.src.ack(self.sid, [i.entry_id for i in items])
                     await self._deliver_pending()
                 else:
@@ -244,6 +247,8 @@ class Runner:
         self.wakes_sent = 0
         #: batches not scored because the model did not answer or answered 429/5xx; retried after a backoff
         self.model_retries = 0
+        #: lines buffered without a score, by reason (no_model, model_refused, wakes_cap, cost_cap)
+        self.lines_unscored: Counter = Counter()
         self._said: set = set()
 
     def say(self, line: str) -> None:
@@ -288,7 +293,8 @@ class Runner:
 
     def health(self) -> dict:
         return {"status": "ok", "instance": self.me, "sources": sorted(self.tasks),
-                "lines_scored": self.lines_scored, "model_retries": self.model_retries, "wakes_sent": self.wakes_sent,
+                "lines_scored": self.lines_scored,
+                "lines_unscored": dict(self.lines_unscored), "model_retries": self.model_retries, "wakes_sent": self.wakes_sent,
                 # wakes_sent counts every wake flows-api took off our hands; these say how many of
                 # them woke nobody, and how many sends are being retried
                 "wakes_dropped": self.emitter.dropped, "wake_retries": self.emitter.retried}
