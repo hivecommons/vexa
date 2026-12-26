@@ -7,6 +7,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # quorum-upstream-sync.yml dispatches this after it pushes a merge to main.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,6 +42,14 @@ jobs:
       # The daily upstream sync disables every workflow whose file is not quorum-* (see
       # .github/quorum/disable-upstream-workflows.sh), so a workflow of ours with another name
       # would silently stop running. Fail here instead.
+      # The sync pushes with GITHUB_TOKEN, and such a push starts no `push` workflow.
+      - name: The upstream sync dispatches ci and osv-scan for its merge
+        run: |
+          for f in quorum-ci.yml quorum-osv-scan.yml; do
+            grep -q "gh workflow run $f --ref main" .github/workflows/quorum-upstream-sync.yml
+            grep -q '^  workflow_dispatch:' ".github/workflows/$f"
+          done
+
       - name: Every workflow file is named quorum-*
         run: |
           bad="$(find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) ! -name 'quorum-*' -print)"
