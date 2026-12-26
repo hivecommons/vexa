@@ -288,7 +288,7 @@ spec:
             {{- end }}
           startupProbe:
             httpGet:
-              path: /health
+              path: /health?probe=live
               port: http
             periodSeconds: 5
             failureThreshold: 40
@@ -303,7 +303,7 @@ spec:
             timeoutSeconds: 5
           livenessProbe:
             httpGet:
-              path: /health
+              path: /health?probe=live
               port: http
             initialDelaySeconds: 45
             periodSeconds: 20

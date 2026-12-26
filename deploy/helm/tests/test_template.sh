@@ -1411,6 +1411,12 @@ else echo "  FAIL: the broker's readinessProbe is not /ready"; fail=1; fi
 admin="$(awk '/deployment-admin-api.yaml/{f=1} f{print} f&&/^---/{exit}' <<< "$RENDER")"
 if grep -A2 'readinessProbe:' <<< "$admin" | has 'path: /ready'; then echo "  OK: admin-api's readiness is /ready"
 else echo "  FAIL: admin-api's readinessProbe is not /ready"; fail=1; fi
+# meeting-api's /health also degrades on consumer lag every replica shares, so startup and liveness
+# ask ?probe=live (stale loops only); readiness keeps the full /health.
+meeting="$(awk '/deployment-meeting-api.yaml/{f=1} f{print} f&&/^---/{exit}' <<< "$RENDER")"
+if grep -A2 'startupProbe:' <<< "$meeting" | has 'path: /health?probe=live$' && grep -A2 'livenessProbe:' <<< "$meeting" | has 'path: /health?probe=live$' \
+  && grep -A2 'readinessProbe:' <<< "$meeting" | has 'path: /health$'; then echo "  OK: meeting-api restarts only on a stale loop"
+else echo "  FAIL: meeting-api probes"; fail=1; fi
 # Every generated secret has a way to stay put under a template-only render (GitOps): an existing
 # Secret the chart reads instead of generating.
 dbx="$(helm template vexa "$CHART" -n vexa -f "$CHART/values-test.yaml" --set database.existingSecret=my-db)"

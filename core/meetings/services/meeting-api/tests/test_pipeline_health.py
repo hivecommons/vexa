@@ -73,3 +73,17 @@ def test_lag_probe_failure_reports_unavailable_not_a_hang():
     r = _client(ticks={"segment-consumer": time.monotonic()}, ok=False).get("/health")
     assert r.status_code == 200
     assert r.json()["pipeline"]["consumer_lag"] == "unavailable"
+
+
+def test_liveness_probe_ignores_shared_backlog():
+    """Lag and pending depth are the consumer group's, the same on every replica: a restart cannot
+    clear them, so the kubelet's liveness ask stays 200 while readiness still degrades."""
+    client = _client(ticks={"segment-consumer": time.monotonic()}, lag=10_000, lag_alarm=500)
+    assert client.get("/health?probe=live").status_code == 200
+    assert client.get("/health").status_code == 503
+
+
+def test_liveness_probe_fails_on_a_stale_loop():
+    """A hung loop is the one thing a restart does fix."""
+    r = _client(ticks={"segment-consumer": time.monotonic() - 9999}).get("/health?probe=live")
+    assert r.status_code == 503 and r.json()["status"] == "degraded"

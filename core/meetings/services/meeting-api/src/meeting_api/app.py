@@ -31,7 +31,7 @@ import asyncio
 import time
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from . import bot_spawn as _bot_spawn
@@ -254,7 +254,19 @@ def create_app(
     # live auth probe (ADR-0026) — existing consumers key on `status` only and keep working; the
     # rows never flip `status` (an unconfigured capability degrades a FEATURE, not the process). ---
     @app.get("/health")
-    async def health():
+    async def health(request: Request):
+        # ?probe=live is what the kubelet's startup and liveness probes ask: would a restart help?
+        # Only a stale loop says yes. Consumer lag and pending depth belong to the consumer group,
+        # so every replica reads the same number and restarting them only slows the drain. A query
+        # string, not a new path, so a chart newer than its image keeps passing its probes.
+        if request.query_params.get("probe") == "live":
+            now = time.monotonic()
+            stale_s = getattr(app.state, "pipeline_tick_stale_s", 120.0)
+            ticks = getattr(app.state, "pipeline_ticks", None) or {}
+            if any(now - ts > stale_s for ts in ticks.values()):
+                return JSONResponse({"status": "degraded", "service": "meeting-api"}, status_code=503)
+            return {"status": "ok", "service": "meeting-api"}
+
         from .config_preflight import capability_health
 
         body = {"status": "ok", "service": "meeting-api", "capabilities": capability_health()}
