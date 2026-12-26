@@ -22,7 +22,9 @@ never takes upstream workflow files:
    "Upstream sync conflict" PR. Nothing is pushed to `main`.
 
 GitHub starts no `push` workflow for a `GITHUB_TOKEN` push, so after a merge the sync
-dispatches `quorum-ci.yml` and `quorum-osv-scan.yml` on `main`.
+dispatches `quorum-ci.yml` and `quorum-osv-scan.yml` on `main`. It does not dispatch
+`quorum-images.yml` for the merge, so no `main-<short sha>-quorum` images are built for it; to
+build them, use the command under "Image tags" below.
 
 Only the pushed tip's tree counts: upstream commits in the merge's history may touch their
 workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
@@ -57,7 +59,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
   plus the control plane).
 - `main`: a commit of this fork as committed, no patching (input `ref`: a branch or SHA, default
   `main`). Always builds every image in `images.json`. A push to `main` (outside docs/, *.md and
-  .github/) runs this for the pushed commit.
+  .github/) runs this for the pushed commit. The upstream sync's own push does not (see above).
 
 Our patches are merged on top of upstream `main`, which is ahead of the latest upstream release,
 so they may not apply to a release tag. Then use `source: main`.
