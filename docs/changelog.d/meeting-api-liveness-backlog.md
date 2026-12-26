@@ -1,0 +1,1 @@
+- **A transcript backlog no longer restarts meeting-api.** On helm, its startup and liveness probes ask `/health?probe=live`, which answers 503 only when a background loop has stopped. Consumer lag and pending depth still answer 503 on `/health`, so readiness is unchanged.
