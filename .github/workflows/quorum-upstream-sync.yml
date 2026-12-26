@@ -75,6 +75,17 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: bash ../tools/.github/quorum/upstream-sync.sh
 
+      # GitHub starts no `push` workflow for a push made with GITHUB_TOKEN, so without this the
+      # merged tip of main is never built, tested or scanned. workflow_dispatch is exempt.
+      - name: Run ci and osv-scan on the merged main
+        if: steps.sync.outputs.result == 'merged'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow run quorum-ci.yml --ref main
+          gh workflow run quorum-osv-scan.yml --ref main
+
       - name: Mirror upstream release tags (best effort)
         if: steps.sync.outputs.result == 'merged'
         run: |

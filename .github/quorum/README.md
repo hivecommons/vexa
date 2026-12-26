@@ -21,6 +21,9 @@ never takes upstream workflow files:
    commit that applies the same reset to `sync/upstream-<date>`, and open or update the
    "Upstream sync conflict" PR. Nothing is pushed to `main`.
 
+GitHub starts no `push` workflow for a `GITHUB_TOKEN` push, so after a merge the sync
+dispatches `quorum-ci.yml` and `quorum-osv-scan.yml` on `main`.
+
 Only the pushed tip's tree counts: upstream commits in the merge's history may touch their
 workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 
