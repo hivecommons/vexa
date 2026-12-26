@@ -57,6 +57,7 @@ gh pr list  --repo hivecommons/vexa --state open --search '"Upstream sync confli
 | `git merge did not start` | The merge aborted before creating `MERGE_HEAD` (unrelated histories, dirty tree) | Read the merge output above it in the log. Do not force-push `main`. |
 | `<ref> changes workflow files vs <ref>` | The reset of `.github/workflows/` did not hold, so the push would touch workflow files | A bug in `keep-our-workflows.sh`; nothing was pushed. Fix the script, then dispatch the sync. |
 | Push to `main` rejected | `main` moved during the run, or a rule on `main` now blocks `github-actions[bot]` | Dispatch the sync again. If it repeats, read the rejection text in the log. |
+| "Run ci and osv-scan on the merged main" fails | The merge is already on `main`, but a dispatch was refused. Dispatching the sync again does not retry it when the result is `up-to-date` | Dispatch both by hand: `gh workflow run quorum-ci.yml --repo hivecommons/vexa --ref main` and `gh workflow run quorum-osv-scan.yml --repo hivecommons/vexa --ref main`. |
 | `could not disable workflow` (warning) | An upstream workflow got registered and could not be disabled | Disable it by hand: `gh workflow disable <id> --repo hivecommons/vexa`. |
 | "Build images for a new upstream release" fails | `gh api .../releases/latest` failed, or the dispatch was refused | Usually transient. Dispatch the sync again; it re-checks whether the release image exists. |
 
