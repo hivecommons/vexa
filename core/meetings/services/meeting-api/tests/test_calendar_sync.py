@@ -9,6 +9,8 @@ Drives the SHIPPED parse_ics/sync_user over the in-memory collector store, OFFLI
 """
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from datetime import datetime, timedelta, timezone
@@ -942,3 +944,42 @@ def test_event_snapshot_holds_only_its_own_properties():
     # nobody else's agenda rides in mine
     assert "their agenda" not in str(events[0]["metadata"])
     assert "Someone else's board review" not in str(events[0]["metadata"])
+
+
+@pytest.mark.parametrize("stage, message", [
+    ("parse", "the feed couldn't be parsed as an ICS calendar"),
+    ("sync", "the calendar couldn't be synced; it will be tried again"),
+])
+async def test_a_failed_sync_names_its_cause_and_logs_it_without_the_feed_url(
+        monkeypatch, capsys, stage, message):
+    import meeting_api.calendar_sync as cs
+    from meeting_api.calendar_sync.runner import run_user_sync
+
+    url = "https://example.test/private-secret/f.ics"
+
+    async def fake_fetch(url, client=None):
+        return _ics(_event()), None
+
+    def broken_parse(*args, **kwargs):
+        raise ValueError(url)
+
+    async def broken_sync(*args, **kwargs):
+        raise ConnectionError(url)
+
+    async def writable_of(uid):
+        return set()
+
+    monkeypatch.setattr(cs, "fetch_ics", fake_fetch)
+    monkeypatch.setattr(cs, *(("parse_ics", broken_parse) if stage == "parse"
+                              else ("sync_user", broken_sync)))
+    stamp = await run_user_sync(InMemoryTranscriptStore(),
+                                {"user_id": USER, "ics_url": url, "calendar_id": "work-1"},
+                                now=NOW, writable_of=writable_of)
+
+    assert stamp["last_error"] == message
+    out = capsys.readouterr().out
+    assert "private-secret" not in out
+    line = json.loads(out.strip().splitlines()[-1])
+    assert (line["event"], line["level"], line["user_id"]) == ("calendar_sync_failed", "warning", USER)
+    assert line["fields"] == {"calendar_id": "work-1", "stage": stage,
+                              "error_type": "ValueError" if stage == "parse" else "ConnectionError"}

@@ -11,6 +11,8 @@ import json
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Optional
 
+from ..obs import log_event
+
 
 def active_configs(configs: Optional[list], user_id: int,
                    calendar_id: Optional[str] = None) -> list[dict]:
@@ -50,12 +52,16 @@ async def run_user_sync(
     not to the sweep). ``publish`` (optional) is called per created/updated/cancelled row so live
     lists refresh. ``rows`` (optional) is the user's meeting rows, read ONCE per tick by the
     sweep and shared across that user's connections — ``sync_user`` keeps the list current as it
-    writes. ``client`` (optional) is a shared pinned httpx client for the feed fetch."""
+    writes. ``client`` (optional) is a shared pinned httpx client for the feed fetch.
+
+    An unexpected exception also logs ``calendar_sync_failed`` with the stage and the exception's
+    type. Never its text: it can carry the secret feed URL or event contents."""
     from . import fetch_ics, parse_ics, sync_user
 
     user_id = cfg.get("user_id")
     moment = now or datetime.now(timezone.utc)
     stamp: dict = {"last_sync": moment.isoformat(), "last_error": None}
+    stage = "fetch"
     try:
         # A tombstone (deleted) or a PAUSED (enabled: false) connection parses as an empty feed:
         # sync_user then strips this connection's sources and retires the rows only it managed.
@@ -66,9 +72,11 @@ async def run_user_sync(
             if text is None:
                 stamp["last_error"] = fetch_err or "fetch failed"
                 return stamp
+            stage = "parse"
             parsed = parse_ics(text, now=moment, redact_values=(cfg.get("ics_url") or "",))
         # The owner's CURRENT edit rights, read once per run: a series occurrence inherits its
         # workspace only while they may still write there (R1801-3). None → may write nowhere.
+        stage = "sync"
         if writable_of is None:
             from ..collector.reader_directory import writable_from_env
             writable_of = writable_from_env()
@@ -82,12 +90,18 @@ async def run_user_sync(
                                  legacy=bool(cfg.get("legacy")),
                                  rows=rows)
         stamp["counts"] = result.get("counts")
+        stage = "publish"
         if publish is not None:
             for entry in (result.get("created", []) + result.get("updated", [])
                           + result.get("cancelled", [])):
                 await publish(user_id, entry)
-    except Exception:
-        stamp["last_error"] = "the feed couldn't be parsed as an ICS calendar"
+    except Exception as exc:
+        stamp["last_error"] = ("the feed couldn't be parsed as an ICS calendar" if stage == "parse"
+                               else "the calendar couldn't be synced; it will be tried again")
+        log_event("calendar_sync_failed", audience="system", level="warning",
+                  span="calendar.sync", user_id=user_id,
+                  fields={"calendar_id": cfg.get("calendar_id"), "stage": stage,
+                          "error_type": type(exc).__name__})
     return stamp
 
 
