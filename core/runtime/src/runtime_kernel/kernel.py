@@ -14,6 +14,7 @@ The environment a backend receives is built by workload_env: the caller's env mi
 the runtime may set, its mount set checked against the runtime's own workspace store."""
 from __future__ import annotations
 
+import logging
 import time
 from datetime import datetime, timezone
 from typing import Callable, Optional
@@ -31,6 +32,8 @@ from .store import (
     WorkloadStore,
     default_owner,
 )
+
+logger = logging.getLogger("runtime_kernel.kernel")
 
 
 class QuotaExceeded(Exception):
@@ -135,7 +138,8 @@ class Runtime:
             return 0
         try:
             discovered = lister()
-        except Exception:  # noqa: BLE001 — discovery failure must not block the boot
+        except Exception as e:  # noqa: BLE001 — discovery failure must not block the boot
+            logger.warning("workload re-adoption failed: %s", e)
             return 0
         adopted = 0
         for info in discovered:

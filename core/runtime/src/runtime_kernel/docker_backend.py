@@ -380,6 +380,8 @@ class DockerBackend:
                     wid = (c.get("Labels") or {}).get(WORKLOAD_ID_LABEL)
                     if wid:
                         found[wid] = self._adoptable(wid, c)
+            else:
+                logger.warning("workload container discovery failed: HTTP %s", r.status_code)
             # Fallback: prefix-named containers WITHOUT the labels (spawned before the labels
             # existed). Compose-owned services can share the prefix — exclude anything compose owns.
             fallback_qs = f"?all=1&filters={_filters({})}" if networks else "?all=1"
@@ -395,6 +397,8 @@ class DockerBackend:
                             wid = _workload_id_from_leaf(leaf[len(self._prefix):])
                             found.setdefault(wid, self._adoptable(wid, c))
                             break
+            else:
+                logger.warning("workload container discovery failed: HTTP %s", r.status_code)
         except Exception as e:  # noqa: BLE001 — discovery is a boot aid; it must never crash the boot
             logger.warning("workload container discovery failed: %s", e)
         return list(found.values())

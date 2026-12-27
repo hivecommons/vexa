@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
@@ -24,6 +25,8 @@ from .models import Resources
 from .mounts import k8s_volume_mounts
 from .profiles import MODEL_ROUTE_ENV, ROUTE_SUBSCRIPTION, ProfileResources, Runnable
 from .workload_env import forwarded_env
+
+logger = logging.getLogger("runtime_kernel.k8s_backend")
 
 MANAGED_LABEL = "runtime.managed"
 #: Adopt Pods that carry no ``runtime.instance`` label (spawned by a 0.12 runtime). Default on.
@@ -747,6 +750,8 @@ class K8sBackend:
                 *self._ns_args(), check=False,
             )
             if r.returncode != 0:
+                logger.warning("workload pod discovery failed: kubectl exited %s: %s",
+                               r.returncode, (r.stderr or "").strip()[:500])
                 return []
             out = []
             for pod in json.loads(r.stdout).get("items", []):
@@ -773,7 +778,8 @@ class K8sBackend:
                     "exit_code": exit_code,
                 })
             return out
-        except Exception:  # noqa: BLE001 — discovery is a boot aid; it must never crash the boot
+        except Exception as e:  # noqa: BLE001 — discovery is a boot aid; it must never crash the boot
+            logger.warning("workload pod discovery failed: %s", e)
             return []
 
     def exit_code(self, h: WorkloadHandle) -> Optional[int]:

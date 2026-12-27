@@ -15,9 +15,11 @@ These tests prove, against a FAKE docker socket / fake kubectl:
 from __future__ import annotations
 
 import json
+import subprocess
 from typing import Optional
 from urllib.parse import parse_qs, unquote, urlparse
 
+import pytest
 from fastapi.testclient import TestClient
 
 from runtime_kernel import Runtime
@@ -533,3 +535,38 @@ def test_k8s_a_pod_matched_twice_is_adopted_once(monkeypatch):
         "runtime.managed=true,!runtime.instance": [_V012_BOT],
     })
     assert len(k8s_backend.K8sBackend().list_workload_containers()) == 1
+
+
+# ── a discovery that FAILS is not "nothing is running" — it has to say so ────────────────────────
+def test_docker_refused_discovery_is_logged(caplog):
+    be, fake = _backend({})
+    fake.request = lambda method, url, **kw: _Resp(500, {"message": "daemon unwell"})
+    assert be.list_workload_containers() == []
+    assert "workload container discovery failed: HTTP 500" in caplog.text
+
+
+@pytest.mark.parametrize("returncode, stdout, stderr, cause", [
+    (1, "", "pods is forbidden", "kubectl exited 1: pods is forbidden"),
+    (0, "not json", "", "Expecting value"),
+])
+def test_k8s_failed_discovery_is_logged(monkeypatch, caplog, returncode, stdout, stderr, cause):
+    from runtime_kernel import k8s_backend
+
+    monkeypatch.setattr(
+        k8s_backend, "_kubectl",
+        lambda *args, **kw: subprocess.CompletedProcess(args, returncode, stdout, stderr),
+    )
+    assert k8s_backend.K8sBackend().list_workload_containers() == []
+    assert "workload pod discovery failed" in caplog.text
+    assert cause in caplog.text
+
+
+def test_adopt_logs_a_lister_that_raises(caplog):
+    be, _ = _backend({})
+
+    def _down():
+        raise ConnectionError("no socket")
+
+    be.list_workload_containers = _down
+    assert Runtime(backend=be, profiles=default_registry()).adopt() == 0
+    assert "workload re-adoption failed: no socket" in caplog.text
