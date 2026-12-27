@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -15,6 +16,8 @@ from .models import (
     parse_time,
 )
 from .ports import ServiceAuthority, ServiceAuthorityUnavailable
+
+_log = logging.getLogger("meeting_api.service_authority.sweep")
 
 
 @dataclass(frozen=True)
@@ -164,6 +167,10 @@ async def run_service_authority_sweep(
             continue
         workload_id = claim.get("bot_container_id")
         if not workload_id:
+            _log.warning(
+                "service-authority teardown pending meeting=%s: no workload id",
+                claim["id"],
+            )
             faults += 1
             continue
         try:
@@ -173,9 +180,18 @@ async def run_service_authority_sweep(
             # can forget a still-live external workload.  Keep the durable stop
             # pending so re-adoption or another positive teardown can confirm
             # it after the claim lease expires.
+            _log.warning(
+                "service-authority teardown pending meeting=%s workload=%s: "
+                "runtime does not track it",
+                claim["id"], workload_id,
+            )
             faults += 1
             continue
         except Exception:
+            _log.warning(
+                "service-authority teardown failed meeting=%s workload=%s",
+                claim["id"], workload_id, exc_info=True,
+            )
             faults += 1
             continue
         confirmed = await repo.confirm_service_authority_teardown(

@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 from meeting_api import create_app
 from meeting_api.bot_spawn.fakes import FakeRuntimeClient, InMemoryMeetingRepo
 from meeting_api.bot_spawn.service import request_bot
+from meeting_api.bot_spawn.ports import WorkloadUnknown
 from meeting_api.service_authority import (
     AllowAllServiceAuthority,
     HttpServiceAuthority,
@@ -452,6 +453,51 @@ async def test_active_boundary_deny_tears_down_once_and_restart_replays_none() -
         ADMITTED_AT + timedelta(minutes=1)
     ).isoformat()
     assert persisted["teardown_confirmed"] is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("failure", "said"),
+    [(RuntimeError("runtime down"), "teardown failed"),
+     (WorkloadUnknown("gone"), "runtime does not track it"),
+     (None, "no workload id")],
+)
+async def test_unconfirmed_teardown_names_the_meeting(caplog, failure, said) -> None:
+    authority = RecordingAuthority(
+        continuation=_decision(
+            allow=False,
+            action="continue",
+            reason="opaque_limit",
+            decision_id="decision-stop-logged",
+            stop_scope="billable_service",
+        ),
+    )
+    repo, runtime, meeting = await _spawn(authority)
+    row = repo._meetings[meeting["id"]]
+    row["status"] = "active"
+    row["data"]["status_transition"] = [{
+        "to": "active",
+        "timestamp": ADMITTED_AT.isoformat(),
+        "timestamp_source": "producer",
+    }]
+    if failure is None:
+        row["bot_container_id"] = None
+    else:
+        async def _delete(workload_id):
+            raise failure
+
+        runtime.delete_workload = _delete
+
+    observed = await run_service_authority_sweep(
+        repo,
+        runtime,
+        authority,
+        now=ADMITTED_AT + timedelta(minutes=1, seconds=1),
+    )
+
+    assert observed.faults == 1
+    assert f"meeting={meeting['id']}" in caplog.text
+    assert said in caplog.text
 
 
 @pytest.mark.asyncio
