@@ -11,6 +11,13 @@ still finds every table and column it knows. The exception is a data pass record
 `MIGRATION-*.md` next to that README: read the one for the release you are leaving before you
 roll back, and do not assume a data pass is reversible.
 
+**Leaving 0.13 for 0.12.x is different.** Do not use the commands in step 2. Follow the
+[Rollback section of the 0.12 to 0.13 upgrade guide](../docs/docs/upgrade-from-0-12.mdx#rollback).
+On Kubernetes, `helm rollback` alone restores the 0.12 Secrets, and if the upgrade rotated the
+database password the services can then no longer sign in to the database. That section also covers
+the flows to set to `draft` first, chats, routines, meetings in progress and the order to roll
+services in.
+
 ## 1. Confirm the impact
 
 - Gateway: `curl -sf <gateway-url>/health` must return success. A failure here is user-visible, but
