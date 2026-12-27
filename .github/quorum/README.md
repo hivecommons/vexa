@@ -34,7 +34,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `workflows/quorum-images.yml` | Builds multi-arch (amd64 + arm64) images to `ghcr.io/hivecommons/` |
 | `quorum/images.json` | The image catalog: build context and Dockerfile per image |
 | `workflows/quorum-upstream-sync.yml` | Daily merge of upstream `main`, release mirroring, workflow disabling |
-| `workflows/quorum-ci.yml` | Build and unit tests for the TypeScript packages this fork patches, plus the pytest suites of `admin-api`, `core/signals` and the other fork-patched Python packages (`core/runtime`, `meeting-api`, `gateway`, `conformance`, `core/flows`, `transcription`, `clients/slim`), the `gmeet-capture`, `mixed-capture-core` and `transcribe-whisper` module tests, the helm template test and the `clients/extension` tests; job `bot build and test` is the required check |
+| `workflows/quorum-ci.yml` | Build and unit tests for the TypeScript packages this fork patches, plus the `admin-api` and `core/signals` pytest suites, the helm template test and the `clients/extension` tests; job `bot build and test` is the required check |
 | `workflows/quorum-osv-scan.yml` | OSV-Scanner over every lockfile, on pull requests, pushes to `main`, weekly (Monday 06:17 UTC) and dispatch; fails on any advisory not listed in an `osv-scanner.toml` beside the lockfile |
 | `workflows/quorum-dependency-review.yml` | Dependency review on pull requests: fails a runtime dependency with a HIGH/CRITICAL advisory or a licence outside FINOS Categories A and B |
 | `workflows/quorum-image-cve-scan.yml` | Trivy HIGH/CRITICAL scan of the pinned third-party images and the published Quorum images, on Dockerfile/deploy changes, weekly (Monday 06:43 UTC) and dispatch |
@@ -48,6 +48,11 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `quorum/keep-our-workflows.sh` | Resets `.github/workflows/` to our main during a sync merge |
 | `quorum/disable-upstream-workflows.sh` | Safety net: disables every registered workflow whose file is not `quorum-*` |
 | `quorum/RUNBOOK.md` | What to do when the sync conflicts or fails, an image build fails, or a deployed image must be backed out |
+
+Besides the suites named in its row above, `quorum-ci.yml`'s required `bot build and test` job
+also runs the pytest suites of the other fork-patched Python packages (`core/runtime`,
+`meeting-api`, `gateway`, `conformance`, `core/flows`, `transcription`, `clients/slim`) and the
+`gmeet-capture`, `mixed-capture-core` and `transcribe-whisper` module tests.
 
 ## Two sources
 
