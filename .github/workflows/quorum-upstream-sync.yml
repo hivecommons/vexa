@@ -1,5 +1,14 @@
 # quorum-upstream-sync: keep hivecommons/vexa current with upstream Vexa-ai/vexa.
 #
+# PAUSED: there is no schedule; this runs only by workflow_dispatch. Upstream merged its 1.0 tree
+# into `main` on 2026-12-26, which this merge cannot resolve, and each daily run replaced the open
+# conflict PR with a new one. Decision (hivecommons/hive#27368): stay on the current line and port
+# the needed patches onto upstream stable v1.0.0 once it is published (hivecommons/hive#27483).
+# To resume, add this back under `on:` after that port:
+#   schedule:
+#     - cron: "23 5 * * *"
+# While paused, no upstream fixes, release tags or release image builds arrive by themselves.
+#
 # 1. Merge upstream `main` into our `main` with a merge commit (bot identity, Signed-off-by
 #    trailer), keeping our .github/workflows/ unchanged (see Token below). Never rebases or
 #    force-pushes main; our patches live on main as merged PRs.
@@ -24,8 +33,6 @@
 name: quorum-upstream-sync
 
 on:
-  schedule:
-    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:

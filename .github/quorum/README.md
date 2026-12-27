@@ -7,7 +7,19 @@ upstream Vexa-ai/vexa workflows (they need upstream secrets and publish to upstr
 
 ## Upstream sync and workflow files
 
-The daily sync runs with the built-in `GITHUB_TOKEN`; no extra secret is needed. GitHub refuses
+**The daily schedule is paused** (hivecommons/hive#27368): upstream merged its 1.0 tree into
+`main`, which the sync cannot merge, and the fork stays on the current line until the patches are
+ported onto upstream stable `v1.0.0` (hivecommons/hive#27483). Meanwhile upstream fixes arrive only
+by cherry-pick, and nothing mirrors release tags or builds images for a new upstream release. To
+build a release by hand, where `vX.Y.Z` is the upstream tag:
+
+    gh workflow run quorum-images.yml --repo hivecommons/vexa --ref main -f source=release -f ref=vX.Y.Z
+
+The sync can still be dispatched by hand, but while upstream `main` conflicts that opens a new
+conflict PR. To resume after the port, restore the `schedule:` trigger (`cron: "23 5 * * *"`) in
+`workflows/quorum-upstream-sync.yml` and update this note and the runbook.
+
+The sync runs with the built-in `GITHUB_TOKEN`; no extra secret is needed. GitHub refuses
 a `GITHUB_TOKEN` push whose ref update changes files under `.github/workflows/`, so the sync
 never takes upstream workflow files:
 
@@ -33,7 +45,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 |---|---|
 | `workflows/quorum-images.yml` | Builds multi-arch (amd64 + arm64) images to `ghcr.io/hivecommons/` |
 | `quorum/images.json` | The image catalog: build context and Dockerfile per image |
-| `workflows/quorum-upstream-sync.yml` | Daily merge of upstream `main`, release mirroring, workflow disabling |
+| `workflows/quorum-upstream-sync.yml` | Merge of upstream `main` (dispatch only; daily schedule paused), release mirroring, workflow disabling |
 | `workflows/quorum-ci.yml` | Build and unit tests for the TypeScript packages this fork patches, plus the `admin-api` and `core/signals` pytest suites, the helm template test and the `clients/extension` tests; job `bot build and test` is the required check |
 | `workflows/quorum-osv-scan.yml` | OSV-Scanner over every lockfile, on pull requests, pushes to `main`, weekly (Monday 06:17 UTC) and dispatch; fails on any advisory not listed in an `osv-scanner.toml` beside the lockfile |
 | `workflows/quorum-dependency-review.yml` | Dependency review on pull requests: fails a runtime dependency with a HIGH/CRITICAL advisory or a licence outside FINOS Categories A and B |

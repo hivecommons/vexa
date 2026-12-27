@@ -17,11 +17,13 @@ gh run list --repo hivecommons/vexa --workflow quorum-images.yml --limit 5
 gh pr list  --repo hivecommons/vexa --state open --search '"Upstream sync conflict" in:title'
 ```
 
-- The sync runs daily at 05:23 UTC. Its step summary shows `result:` (`up-to-date`, `merged` or
+- The daily schedule is paused (hivecommons/hive#27368; see [README.md](README.md)), so the sync
+  runs only when dispatched. No recent run and no conflict PR do not mean the fork is current.
+  Its step summary shows `result:` (`up-to-date`, `merged` or
   `conflict`) and how many upstream commits were pulled.
 - **A conflict does not fail the run.** It leaves a `::warning` annotation and a green run; the
   signal is an open "Upstream sync conflict" PR. Check for that PR, not only the run colour.
-- While a conflict stays open, every daily run pushes a new `sync/upstream-<date>` branch, closes
+- While a conflict stays open, every run on a new day pushes a new `sync/upstream-<date>` branch, closes
   the previous conflict PR as superseded and opens a new one. A string of closed conflict PRs
   means the fork has stopped taking upstream changes for that many days.
 
@@ -43,7 +45,7 @@ gh pr list  --repo hivecommons/vexa --state open --search '"Upstream sync confli
 3. Merge the PR **with a merge commit**. Never squash or rebase: a squash drops the upstream
    commits from our history, so the next sync sees them as unmerged again, and release builds
    (which diff against the merge-base with upstream `main`) treat upstream changes as our patches.
-4. If you resolve after the next 05:23 UTC run, that run will have closed your PR and opened a new
+4. If the sync ran on a later day before you resolved, that run closed your PR and opened a new
    one on a new branch. Push your resolution to the new branch, or dispatch the sync right after
    your merge to confirm it reports `up-to-date`:
    ```bash
