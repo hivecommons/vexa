@@ -346,7 +346,12 @@ jobs:
             targs=(); for t in $TAGS; do targs+=(-t "$ref:$t"); done
             sources=("$ref@$amd"); [ -z "$arm" ] || sources+=("$ref@$arm")
             docker buildx imagetools create "${targs[@]}" "${sources[@]}"
-            manifest="$(docker buildx imagetools inspect "$ref:$VERSION" --format '{{json .Manifest}}')"
+            # The registry can answer "not found" for a tag it has only just accepted.
+            for attempt in 1 2 3 4 5; do
+              if manifest="$(docker buildx imagetools inspect "$ref:$VERSION" --format '{{json .Manifest}}')"; then break; fi
+              if [ "$attempt" -eq 5 ]; then echo "::error ::$ref:$VERSION not readable after $attempt attempts"; exit 1; fi
+              sleep $((attempt * 5))
+            done
             idx="$(jq -r .digest <<<"$manifest")"
             plats="$(jq -r '[.manifests[] | "\(.platform.os)/\(.platform.architecture)=\(.digest)"] | join(", ")' <<<"$manifest")"
             if ! grep -q "linux/amd64=" <<<"$plats" || { [ -n "$arm" ] && ! grep -q "linux/arm64=" <<<"$plats"; }; then
