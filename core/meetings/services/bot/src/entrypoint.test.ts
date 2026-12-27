@@ -12,13 +12,15 @@
  * Needs bash + node on PATH (the image has both). Run: npx tsx src/entrypoint.test.ts
  */
 import { spawn } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ENTRYPOINT = join(HERE, '..', 'entrypoint.sh');
+/** Lite's per-bot launcher: the process-backend counterpart of entrypoint.sh. */
+const LITE_LAUNCHER = join(HERE, '../../../../../deploy/lite/bin/vexa-bot-launch');
 
 let failed = 0;
 const check = (name: string, cond: boolean, detail = '') => {
@@ -111,6 +113,14 @@ const main = async () => {
     const r = await runEntrypoint(PLAIN_EXIT_WORKER);
     check('a normal worker exit propagates its code unchanged', r.code === 7, `exit=${r.code}`);
     check('exit breadcrumb carries the code', r.stdout.includes('worker exited with code 7'), r.stdout.slice(-400));
+  }
+  // The browser plays the meeting into the default sink; the microphone is tts_sink's monitor.
+  for (const [name, path] of [['entrypoint.sh', ENTRYPOINT], ['lite vexa-bot-launch', LITE_LAUNCHER]]) {
+    const script = readFileSync(path, 'utf8');
+    const sink = /^pactl set-default-sink (\S+)/m.exec(script)?.[1];
+    check(`${name}: the browser's output is a loaded sink other than the microphone's`,
+      !!sink && sink !== 'tts_sink' && script.includes(`module-null-sink sink_name=${sink} `),
+      `default sink=${sink ?? 'not set'}`);
   }
 };
 

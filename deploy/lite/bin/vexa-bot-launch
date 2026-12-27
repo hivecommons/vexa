@@ -15,7 +15,8 @@
 #    display's sockets are checked to be this Xvfb's (bin/bot-display check); if the display dies,
 #    the bot's whole process group goes with it;
 #  * its OWN PulseAudio daemon, socket in its HOME (0700), with the tts_sink → virtual_mic graph the
-#    bot's speak path expects (the same graph the bot image's entrypoint builds), muted, and no module
+#    bot's speak path expects, kept apart from the meeting_out sink the browser plays into (the same
+#    routing the bot image's entrypoint sets up), muted, and no module
 #    loading once it is up — no other bot can reach it, and no bot's audio reaches another's mic;
 #  * its checkpoint screenshots: the join module writes /app/storage/screenshots, a link in the image
 #    to /proc/self/fd/9, which is this bot's own $HOME/screenshots;
@@ -57,10 +58,14 @@ export PULSE_SERVER="unix:$pulse_dir/native"
 pulseaudio --daemonize=no --exit-idle-time=-1 --disallow-exit -n --use-pid-file=no --system=no \
     --realtime=no --high-priority=no --log-target=stderr --log-level=error \
     --load="module-native-protocol-unix socket=$pulse_dir/native" \
+    --load="module-null-sink sink_name=meeting_out sink_properties=device.description=MeetingAudioOut" \
     --load="module-null-sink sink_name=tts_sink sink_properties=device.description=TTSAudioSink" \
     --load="module-remap-source master=tts_sink.monitor source_name=virtual_mic source_properties=device.description=VirtualMicrophone" \
     --disallow-module-loading &
 for _ in $(seq 1 50); do pactl info >/dev/null 2>&1 && break; sleep 0.1; done
+# The browser plays the meeting into the default sink. That must not be tts_sink, whose monitor is
+# the microphone: the meeting would hear itself through the bot whenever the bot speaks.
+pactl set-default-sink meeting_out 2>/dev/null || true
 pactl set-default-source virtual_mic 2>/dev/null || true
 # Silent at rest by muting tts_sink only; a muted virtual_mic reads as "Microphone problem" in Meet.
 pactl set-sink-mute tts_sink 1 2>/dev/null || true

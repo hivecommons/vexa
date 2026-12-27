@@ -1,0 +1,1 @@
+- **A speaking bot on Lite no longer plays the meeting back to itself.** Each Lite bot now sends the meeting's audio to a separate output, so only the bot's own speech reaches its microphone.
