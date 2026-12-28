@@ -21,7 +21,8 @@ webhooks.py}`, reimplemented clean. The wire shape is sealed in `meetings/contra
   operator opt-in. It never consumes a user URL, and customer delivery retains the SSRF guard.
 - **Retry** (`retry.py`) — a `RetryQueue` over a Redis list (`webhook:retry_queue`); a 5xx/429/
   transport-error enqueues; `drain_retry_queue` is one worker sweep (exponential `BACKOFF_SCHEDULE`
-  = 1m·5m·30m·2h, 24h max-age). The eval drives the clock forward — no real sleeps.
+  = 1m·5m·30m·2h, 24h max-age). A retry answered with any other non-2xx status is not retried again;
+  it is dead-lettered with reason `rejected`. The eval drives the clock forward — no real sleeps.
 - **Delivery ledger** (`ledger.py`, #841) — the per-user, queryable record of delivery outcomes.
   The lifecycle callback records each attempt's outcome (`build_delivery_record`: `event_type`,
   `event_id`, target **host only**, `outcome` ∈ #817 taxonomy `delivered|queued|suppressed|blocked|

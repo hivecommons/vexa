@@ -599,6 +599,34 @@ async def test_dead_letter_on_permanent_failure(fake_redis, capsys):
     assert log["fields"]["last_status_code"] == 500
 
 
+@pytest.mark.parametrize("code", [302, 401, 410])
+async def test_dead_letter_when_a_retry_is_rejected(code, fake_redis, capsys):
+    """A retry answered with a permanent status is not delivered, so it must leave a record."""
+    queue = RetryQueue(fake_redis)
+    t = ScriptedTransport(default_code=code)
+    base = 63_000_000_000.0
+    await queue.enqueue(url=URL, envelope=build_envelope("meeting.completed", {"m": 5}),
+                        webhook_secret=SECRET, now=base, label="meeting:5")
+    await drain_retry_queue(fake_redis, t, now=base + BACKOFF_SCHEDULE[0] + 1)
+    assert await queue.depth() == 0 and t.calls == 1, "a permanent status is not retried"
+    record = json.loads(await fake_redis.lindex(DEAD_LETTER_KEY, 0))
+    assert record["reason"] == "rejected" and record["last_status_code"] == code
+    lines = [json.loads(l) for l in capsys.readouterr().out.splitlines() if l.strip().startswith("{")]
+    log = next(e for e in lines if e.get("event") == "webhook_dead_lettered")
+    assert log["level"] == "warning" and log["fields"]["target_host"] == "hooks.example.com"
+
+
+async def test_delivered_retry_is_not_dead_lettered(fake_redis):
+    queue = RetryQueue(fake_redis)
+    base = 64_000_000_000.0
+    await queue.enqueue(url=URL, envelope=build_envelope("meeting.completed", {"m": 6}),
+                        webhook_secret=SECRET, now=base)
+    await drain_retry_queue(fake_redis, ScriptedTransport(default_code=200),
+                            now=base + BACKOFF_SCHEDULE[0] + 1)
+    assert await queue.depth() == 0
+    assert await fake_redis.llen(DEAD_LETTER_KEY) == 0
+
+
 async def test_dead_letter_on_age_expiry(fake_redis, capsys):
     """WH1 FIXED: an age-expired entry is dead-lettered (not silently dropped) without a delivery."""
     queue = RetryQueue(fake_redis)
