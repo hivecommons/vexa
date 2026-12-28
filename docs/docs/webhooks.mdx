@@ -124,8 +124,9 @@ required. Self-hosted: `make all` prints a key when the stack comes up.
    delivery check is the save check, whenever the URL was saved.
 5. **Sign and send.** It signs `"<timestamp>." + body` with your secret and posts (10 s timeout).
 6. **Retry.** A `5xx`, `429` or transport error goes on a Redis retry queue and is tried again
-   after 1 min, 5 min, 30 min and 2 h; an entry older than 24 h is dropped. Each outcome is logged
-   with the target host only, never the URL or secret.
+   after 1 min, 5 min, 30 min and 2 h; an entry older than 24 h is dropped. A retry your endpoint
+   rejects, such as with a `401` or `404`, is not tried again and is kept in the dead-letter list.
+   Each outcome is logged with the target host only, never the URL or secret.
 
 ## Why it complies
 

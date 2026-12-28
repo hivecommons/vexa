@@ -12,7 +12,7 @@ entry — the recovery mechanism itself dropped envelopes. This drain uses the c
 **reliable-queue** pattern: each entry is atomically moved from the queue into a **processing list**
 with ``RPOPLPUSH`` (never held only in process memory), delivered, then removed from the processing
 list on ack / re-queued with a bumped attempt+next_retry_at on reschedule / moved to the
-dead-letter list on exhaustion. A crash leaves the in-flight entry in the processing list; the next
+dead-letter list on exhaustion, expiry or a permanent rejection. A crash leaves the in-flight entry in the processing list; the next
 tick's reclaim pass moves any processing entry older than a **lease** back to the queue, where it is
 re-delivered. Re-delivery is at-least-once and safe to dedupe: #519 made ``event_id`` deterministic,
 so a receiver dedupes a lease-reclaim redelivery on its stored ``event_id``.
@@ -240,7 +240,8 @@ async def drain_retry_queue(
     entry, atomically claims it into the processing list (``RPOPLPUSH``), and — WITHOUT ever holding
     it only in memory — resolves it individually: entries not yet due (`next_retry_at > now`) are
     returned to the queue untouched; entries past MAX_AGE or that exhaust the schedule are
-    dead-lettered; a delivered (2xx / permanent 4xx) entry is dropped from processing; a
+    dead-lettered, as is one the receiver permanently rejects (4xx); a delivered (2xx) entry is
+    dropped from processing; a
     failed-but-retryable entry gets a bumped `attempt` + the next backoff and is re-queued. Pass
     `now` to drive the clock forward deterministically in the eval.
 
@@ -306,6 +307,12 @@ async def drain_retry_queue(
         processed += 1
 
         if success:
+            # A permanent rejection stops retrying too, but it was not delivered: keep the record.
+            if status_code is not None and status_code >= 300:
+                await _dead_letter(
+                    redis, entry, reason="rejected",
+                    status_code=status_code, error=error, now=clock, key=dead_letter_key,
+                )
             await redis.lrem(processing_key, 1, stamped)  # ack — drop from processing
             continue
 

@@ -711,10 +711,11 @@ class K8sBackend:
 
     def find(self, workload_id: str) -> Optional[WorkloadHandle]:
         """Re-derive a handle for a workload whose in-process handle was lost (restart): the Pod
-        name is deterministic (``prefix + workload_id``); an existing Pod (any phase) is found."""
+        name is deterministic (``prefix + workload_id``); an existing Pod (any phase) is found.
+        ``None`` means no such Pod; a failed ``kubectl get`` raises."""
         name = self._pname(workload_id)
-        r = _kubectl("get", "pod", name, "-o", "name", *self._ns_args(), check=False)
-        if r.returncode != 0:
+        r = _kubectl("get", "pod", name, "--ignore-not-found", "-o", "name", *self._ns_args())
+        if not r.stdout.strip():
             return None
         return WorkloadHandle(id=workload_id, impl=name)
 

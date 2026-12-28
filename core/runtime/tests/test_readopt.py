@@ -370,6 +370,32 @@ def test_adopt_noop_on_backends_without_discovery():
     assert rt.adopt() == 0
 
 
+def test_destroy_is_not_reported_when_the_lookup_fails():
+    """A restarted runtime that cannot ask the daemon about a workload must not call it stopped or
+    destroyed: the container may still be live."""
+    class _Down(FakeDockerSession):
+        def request(self, method, url, **kw):
+            return _Resp(500, {"message": "daemon exploded"})
+
+    be, _ = _backend({})
+    be._session = _Down({})
+    store = InMemoryStore()
+    spec = WorkloadSpec(workloadId="mtg-2-d93eee39", profile="meeting-bot", env={})
+    store.set(WorkloadRecord(
+        spec=spec,
+        status=WorkloadStatus(workloadId="mtg-2-d93eee39", profile="meeting-bot",
+                              state=RuntimeState.running, backend="docker"),
+        owner="",
+    ))
+    rt = Runtime(backend=be, profiles={}, store=store, grace_sec=0.1)
+
+    assert rt.get("mtg-2-d93eee39").state is RuntimeState.running
+    for operation in (rt.stop, rt.destroy):
+        with pytest.raises(RuntimeError):
+            operation("mtg-2-d93eee39")
+        assert store.get("mtg-2-d93eee39").status.state is RuntimeState.running
+
+
 # ── K8sBackend: labels stamped at start; discovery by label ─────────────────────────────────────
 def test_k8s_start_stamps_adoption_labels(monkeypatch):
     from runtime_kernel import k8s_backend

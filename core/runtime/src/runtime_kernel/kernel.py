@@ -109,15 +109,15 @@ class Runtime:
         """The live handle for a workload — re-derived from the substrate via the backend's
         optional ``find`` when the in-process map lost it (a restarted runtime). Without this, a
         post-restart ``stop``/``destroy`` would report success while the real container kept
-        running (the orphaned-live-bot defect)."""
+        running (the orphaned-live-bot defect).
+
+        ``None`` means the substrate has no such workload. A lookup that fails raises, so that
+        ``stop``/``destroy`` never report success over a workload they could not look for."""
         h = self._handles.get(workload_id)
         if h is None:
             finder = getattr(self.backend, "find", None)
             if finder is not None:
-                try:
-                    h = finder(workload_id)
-                except Exception:  # noqa: BLE001 — a failed lookup means "no handle", never a crash
-                    h = None
+                h = finder(workload_id)
                 if h is not None:
                     self._handles[workload_id] = h
         return h
@@ -242,11 +242,12 @@ class Runtime:
         status = record.status
         # A running record with NO in-process handle (restart) re-derives one from the substrate,
         # so the exit-reflection below stays truthful across a runtime recreate.
-        handle = (
-            self._handle_for(workload_id)
-            if status.state == RuntimeState.running
-            else self._handles.get(workload_id)
-        )
+        handle = self._handles.get(workload_id)
+        if handle is None and status.state == RuntimeState.running:
+            try:
+                handle = self._handle_for(workload_id)
+            except Exception as e:  # noqa: BLE001 — a read answers with the last known state
+                logger.warning("workload lookup failed for %s: %s", workload_id, e)
         # reflect a workload that exited on its own (only observable while we hold a live handle)
         if status.state == RuntimeState.running and handle is not None:
             code = self.backend.exit_code(handle)
@@ -267,10 +268,10 @@ class Runtime:
         status = record.status
         if status.state in (RuntimeState.stopped, RuntimeState.destroyed):
             return status
+        h = self._handle_for(workload_id)                           # re-derives post-restart handles
         status.state = RuntimeState.stopping
         self._persist(record.spec, status)
         self._emit(workload_id, RuntimeState.stopping)
-        h = self._handle_for(workload_id)                           # re-derives post-restart handles
         if h is not None:
             self.backend.terminate(h)                               # graceful SIGTERM + grace window
             deadline = time.time() + self.grace_sec
