@@ -9,9 +9,10 @@ FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf6
 
 # kubectl — only invoked by the K8sBackend (RUNTIME_BACKEND=k8s). Pinned static binary, verified against
 # the release's published SHA-256; harmless for the default docker/process backends. Arch-aware so the
-# image builds on amd64 and arm64 hosts. A supported release built with a supported Go (1.35.12: Go 1.26):
-# the K8sBackend uses only `create -f -`, `get pod` and `delete pod`, core v1 calls every cluster serves.
-ARG KUBECTL_VERSION=v1.35.12
+# image builds on amd64 and arm64 hosts. 1.38.0 is built with Go 1.27.5.
+# It is inside kubectl's supported skew for API servers 1.37 to 1.39 only. Older clusters rely on the
+# K8sBackend keeping to core v1 calls every cluster serves: `create -f -`, `get pod(s)`, `delete pod`.
+ARG KUBECTL_VERSION=v1.38.0
 RUN set -eux; \
     apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends ca-certificates curl; \
     arch="$(dpkg --print-architecture)"; case "$arch" in amd64) karch=amd64;; arm64) karch=arm64;; *) karch="$arch";; esac; \
