@@ -1,6 +1,6 @@
 """runbooks/bots-not-starting.md tells an operator which log event names each cause, and that a Pod
-stuck `Pending` raises no error. A renamed event or a new Pending timeout without the runbook
-following sends the operator looking for something that is not there."""
+stuck `Pending` reads as `running` to the runtime. A renamed event, or a `K8sBackend` that stops
+mapping `Pending` to `running`, sends the operator looking for something that is not there."""
 from __future__ import annotations
 
 import json

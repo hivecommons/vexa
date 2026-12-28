@@ -9,8 +9,10 @@ For a bot that started and could not get into the meeting, read
 | answer | what happened | go to |
 |---|---|---|
 | 201, meeting stays `requested` | the runtime accepted the workload, or did not answer in time, and no bot has reported in | the Pod is `Pending` |
+| 409 | an active meeting already exists for this native meeting id, the stored authenticated session is busy with another meeting, or the meeting was stopped and cannot be continued | stop the existing meeting (below) before sending again; a stopped meeting takes a fresh `POST /bots` without `continue_meeting` |
 | 429 | the user is at `max_concurrent_bots`, counting every meeting still at `requested`, `joining`, `awaiting_admission` or `active` | stop a stuck meeting (below), or raise the cap |
 | 502 | the workload could not be started; the meeting is marked `failed` with the reason | a spawn was refused |
+| 503 | the service refused the spawn before creating anything: transcription is unconfigured or its backend is unhealthy, the authenticated-session storage is misconfigured, or the service authority is unavailable | read the `detail`; it names the cause and the setting to fix |
 
 ## 2. Diagnose
 
