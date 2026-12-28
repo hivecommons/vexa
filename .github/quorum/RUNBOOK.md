@@ -65,8 +65,15 @@ gh pr list  --repo hivecommons/vexa --state open --search '"Upstream sync confli
 
 ## `quorum-images` build failed
 
-A failed build publishes no manifest list, so no deployment can pick up a half-built image. The
-per-arch digests it may have pushed are untagged and unused.
+If a `build` job failed, `publish` did not run: nothing was tagged, and the per-arch digests
+already pushed are unused.
+
+If `publish` itself failed, **some images are already tagged**. It tags one image at a time, in
+name order, then reads it back, and stops at the first error. `vexa-bot` can carry the new tag while
+later images such as `vexa-gateway` do not. Do not pin anything from a red run. **Re-run the failed
+jobs**, which tags the same digests again; do not dispatch a new build, which can push different
+bytes to the tags already published (`source: main`) or take the next `-quorum.N`
+(`source: release`). The digests the re-run needs are kept for 7 days.
 
 | Message | Cause | What to do |
 | --- | --- | --- |
@@ -74,10 +81,12 @@ per-arch digests it may have pushed are untagged and unused.
 | `'<tag>' is not an upstream release tag` / `is not a branch name or SHA` / `is neither a branch of this fork nor a known commit` | A typo in the dispatch input | Dispatch again with a correct `ref`. |
 | `too many revisions for <tag>` | 200 patch sets already published for that upstream tag | Build with `source: main`, or move to a newer upstream tag. |
 | `missing digest` or `missing amd64 digest for <img>` | One image x arch job did not record its push | Re-run the failed jobs. |
+| `<ref> not readable after 5 attempts` | The registry accepted the tag but still did not serve it | Re-run the failed jobs. |
 | `<img> manifest lacks a platform` | The manifest list is missing amd64, or an arm64 digest that was built | Re-run the failed jobs. Never pin an image that lacks a platform its `images.json` entry builds (both, except the amd64-only `vexa-transcription-gpu`). |
 | `... is already published for every image; skipping` (notice, run green) | That commit or patch set was built before | Nothing to do. Dispatch with `-f force=true` only to rebuild on purpose. |
 
-Confirm a build before pinning it:
+Confirm a build before pinning it: the run is green, and each image you pin resolves (one image
+resolving says nothing about the others):
 
 ```bash
 docker buildx imagetools inspect ghcr.io/hivecommons/vexa-bot:main-<short sha>-quorum
