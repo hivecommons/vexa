@@ -5,6 +5,9 @@ import json
 
 import fakeredis
 import httpx
+import pytest
+
+from meeting_signals import policy as policies
 
 from meeting_signals.chat_feed import ChatBriefReader, ChatFeed, parse, stream
 from meeting_signals.keys import KeySource
@@ -80,3 +83,56 @@ def test_a_room_is_discovered_and_woken_and_the_agents_words_are_never_buffered(
     d = sent[0]["data"]
     assert sent[0]["subject"] == OWNER and d["source"] == {"kind": "chat", "id": S} and d["session"] == S
     assert d["reason"] == "addressed" and [b["segment_id"] for b in d["buffer"]] == ["m-1", "m-3"]
+
+
+def refused(req):
+    raise httpx.ConnectError("refused", request=req)
+
+
+@pytest.mark.parametrize("answer", [
+    lambda req: httpx.Response(404),
+    lambda req: httpx.Response(200, text="<html>"),
+    refused,
+], ids=["http-error", "not-json", "unreachable"])
+def test_a_room_is_not_listened_to_when_its_brief_cannot_be_read_again(answer):
+    async def go():
+        clock, ok = [0.0], agent()
+        down = [False]
+
+        def handler(req):
+            return answer(req) if down[0] else ok.handler(req)
+        reader = ChatBriefReader("http://agent", "s", transport=httpx.MockTransport(handler), now=lambda: clock[0])
+        first = await reader.get(S, OWNER)
+        down[0], clock[0] = True, 31.0
+        return first, await reader.get(S, OWNER)
+    first, second = asyncio.run(go())
+    assert first.policy != policies.OFF
+    assert second.policy == policies.OFF                 # the last policy that was on is not carried over
+    assert second.brief == first.brief
+
+
+def test_only_a_room_with_a_new_message_is_reported_again():
+    async def go():
+        clock = [0.0]
+        r = fakeredis.FakeAsyncRedis(decode_responses=True)
+        src = ChatFeed(r, ChatBriefReader("", ""), consumer="A", now=lambda: clock[0])
+        await r.xadd(stream(S), msg(1, "morning"), id="1000-0")
+        seen = [[a.id for a in await src.discover()]]
+        clock[0] = 6.0
+        seen.append([a.id for a in await src.discover()])
+        await r.xadd(stream(S), msg(2, "still here"), id="2000-0")
+        clock[0] = 12.0
+        seen.append([a.id for a in await src.discover()])
+        return seen
+    assert asyncio.run(go()) == [[S], [], [S]]
+
+
+def test_a_room_can_be_opened_twice_and_a_missing_one_is_not_created():
+    async def go():
+        r = fakeredis.FakeAsyncRedis(decode_responses=True)
+        src = ChatFeed(r, ChatBriefReader("", ""), consumer="A")
+        missing = await src.open(S, 5000)
+        created = await r.exists(stream(S))
+        await r.xadd(stream(S), msg(1, "morning"), id="5000-0")
+        return missing, created, await src.open(S, 5000), await src.open(S, 5000)
+    assert asyncio.run(go()) == (False, 0, True, True)
