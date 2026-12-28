@@ -82,7 +82,8 @@ def test_find_and_stop_address_the_pod_by_the_name_it_was_given(monkeypatch):
         calls.append(args)
 
         class R:  # noqa: N801
-            returncode, stdout, stderr = 0, "", ""
+            returncode, stderr = 0, ""
+            stdout = "pod/x\n" if args[0] == "get" else ""
         return R()
 
     monkeypatch.setattr(k8s_backend, "_kubectl", fake_kubectl)

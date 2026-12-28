@@ -338,15 +338,20 @@ class DockerBackend:
         """Re-derive a live handle for a workload whose in-process handle was lost (restart): the
         container name is deterministic (``prefix + leaf``), so an inspect proves it still exists.
         Returns ``None`` when the substrate has no such container (any state counts as found —
-        an exited container still needs stop/destroy to observe/reclaim it truthfully).
+        an exited container still needs stop/destroy to observe/reclaim it truthfully) and raises
+        when the daemon cannot say.
 
         STACK-SCOPED: on a shared daemon a same-named container in ANOTHER stack's network must
         stay invisible — otherwise a re-derived handle would let this stack's stop/destroy reach a
         foreign stack's live bot."""
         name = self._cname(workload_id)
         r = self._req("GET", f"/containers/{name}/json")
-        if r.status_code != 200:
+        if r.status_code == 404:
             return None
+        if r.status_code != 200:
+            raise RuntimeError(
+                f"docker inspect {name} failed ({r.status_code}): {r.text.strip()[:200]}"
+            )
         if not _in_stack_network(_stack_networks(self._network_envs), r.json() or {}):
             return None  # exists, but it is ANOTHER stack's container — not ours to touch
         return WorkloadHandle(id=workload_id, impl=name)
