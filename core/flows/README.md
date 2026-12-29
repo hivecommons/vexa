@@ -5,7 +5,8 @@ sealed envelope, becomes exactly one `reaction` row (dedup by constraint), is wo
 time, and every touch of the outside world leaves an `effect_receipt` a retry consults before acting.
 
 - **ADR:** the reaction table with receipts IS the engine; Dapr is a possible future executor of the
-  same steps, never the foundation. Full design: docs/WORKFLOW-ARCHITECTURE-PRD.md + the published
+  same steps, never the foundation. Full design: [docs/docs/flows/overview.mdx](../../docs/docs/flows/overview.mdx),
+  [ADR 0046](../../docs/adr/0046-flows-absorb-routines-flows-own-time-flows-are-scoped.md) and the published
   architecture page.
 - **Isolation:** `src/flows/` (the engine) imports stdlib only at module scope — no meetings, no
   agent, no runtime, no third-party. Step implementations (`src/flows_steps/`) and flow definitions

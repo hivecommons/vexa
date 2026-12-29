@@ -1,8 +1,9 @@
 # HANDOFF — core/flows (issue Vexa-ai/vexa#1315 · branch `codex/1315-group-meeting-flow`)
 
 **One line:** Vexa's workflow engine is a reaction table with receipts; Dapr is a possible future
-executor of the same steps, never the foundation. Requirements + rejected options:
-[docs/WORKFLOW-ARCHITECTURE-PRD.md](../../docs/WORKFLOW-ARCHITECTURE-PRD.md). Full illustrated
+executor of the same steps, never the foundation. Design:
+[docs/docs/flows/overview.mdx](../../docs/docs/flows/overview.mdx) and
+[ADR 0046](../../docs/adr/0046-flows-absorb-routines-flows-own-time-flows-are-scoped.md). Full illustrated
 architecture (dependency vs data-flow, step cycle, states, runtime, domain design):
 https://claude.ai/code/artifact/f8406f6f-4726-465c-8fac-c6d3c45b8566
 
