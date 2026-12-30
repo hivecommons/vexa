@@ -127,8 +127,10 @@ async def store_stamp(redis_client: Any, user_id: int, stamp: dict,
     try:
         key = f"cal:sync:{user_id}:{calendar_id}" if calendar_id else f"cal:sync:{user_id}"
         await redis_client.set(key, json.dumps(stamp))
-    except Exception:
-        pass
+    except Exception as exc:
+        log_event("calendar_stamp_store_failed", audience="system", level="warning",
+                  span="calendar.sync", user_id=user_id,
+                  fields={"calendar_id": calendar_id, "error_type": type(exc).__name__})
 
 
 async def read_stamp(redis_client: Any, user_id: int,
