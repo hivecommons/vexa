@@ -47,7 +47,8 @@ if [ -z "$CONFLICTS" ]; then
   echo "result=merged" >> "$GITHUB_OUTPUT"; echo "pulled=$PULLED" >> "$GITHUB_OUTPUT"
   # Close a stale conflict PR, if one is open, now that main has caught up.
   for n in $(gh pr list --state open --search "\"$CONFLICT_TITLE\" in:title" --json number -q '.[].number'); do
-    gh pr close "$n" --comment "Superseded: upstream main ($UP) merged cleanly into main." || true
+    gh pr close "$n" --comment "Superseded: upstream main ($UP) merged cleanly into main." \
+      || echo "::warning ::could not close the superseded conflict PR #$n; close it by hand"
   done
   exit 0
 fi
@@ -92,7 +93,8 @@ if [ -n "$EXISTING" ]; then
     gh pr edit "$EXISTING" --body-file "$BODY"
     echo "updated PR #$EXISTING"
   else
-    gh pr close "$EXISTING" --comment "Superseded by a newer sync attempt on \`$BRANCH\`." || true
+    gh pr close "$EXISTING" --comment "Superseded by a newer sync attempt on \`$BRANCH\`." \
+      || echo "::warning ::could not close the superseded conflict PR #$EXISTING; close it by hand"
     EXISTING=""
   fi
 fi
