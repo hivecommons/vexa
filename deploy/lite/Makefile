@@ -72,16 +72,18 @@ STORAGE_PUBLISHED := ""|vexa-access-key|vexa-secret-key|minioadmin|changeme|chan
 
 # --- Local CPU STT (LOCAL_STT=1) ---------------------------------------------------------------
 # Transcription in Vexa is always an external OpenAI-compatible /v1/audio/transcriptions service.
-# For a self-host (or a witness box) with NO hosted token and NO GPU, `make up LOCAL_STT=1` runs a
-# bundled faster-whisper CPU server on the tiny model and auto-wires TRANSCRIPTION_SERVICE_URL to
-# it — transcripts work out of the box, slower but real. The client sends model=whisper-1 (the
-# OpenAI id); faster-whisper-server accepts it and serves WHISPER_MODEL. Override for a bigger
-# model (WHISPER_MODEL=Systran/faster-whisper-small.en) or a GPU image. The image is pinned by digest
-# (= fedirz/faster-whisper-server:latest-cpu, the last CPU build that project published); upstream
-# now publishes as speaches (ghcr.io/speaches-ai/speaches), which configures and loads models differently.
+# For a self-host (or a witness box) with NO hosted token and NO GPU, `make up LOCAL_STT=1` runs
+# Vexa's own CPU transcription service (core/meetings/services/transcription, Dockerfile.cpu, as
+# quorum-images.yml publishes it) on the tiny English model and auto-wires TRANSCRIPTION_SERVICE_URL
+# to it — transcripts work out of the box, slower but real. The client sends model=whisper-1 (the
+# OpenAI id); the service accepts any model id and serves WHISPER_MODEL, which it reads as
+# MODEL_SIZE: a faster-whisper size (tiny.en, small) or a Hugging Face repo id. The image bakes
+# `small`, so WHISPER_MODEL=small starts with no download; any other model is fetched from Hugging
+# Face on first start into the container. The image is pinned by tag and digest
+# (main-<sha>-quorum, never the moving main-quorum tag).
 LOCAL_STT        ?=
 WHISPER_CONTAINER ?= vexa-lite-whisper
-WHISPER_IMAGE    ?= fedirz/faster-whisper-server:latest-cpu@sha256:760e5e43d427dc6cfbbc4731934b908b7de9c7e6d5309c6a1f0c8c923a5b6030
+WHISPER_IMAGE    ?= ghcr.io/hivecommons/vexa-transcription-cpu:main-6800ef1-quorum@sha256:175d9530cfb27769843c66ff182b203c0f08c7033003ea45c675cc2f536d18f7
 WHISPER_MODEL    ?= Systran/faster-whisper-tiny.en
 HOST_STT_PORT    ?= 8083
 
@@ -282,7 +284,7 @@ up: preflight storage-up
 		if ! docker ps -q -f name=$(WHISPER_CONTAINER) | grep -q .; then \
 			docker rm -f $(WHISPER_CONTAINER) 2>/dev/null || true; \
 			docker run -d --name $(WHISPER_CONTAINER) --network $(NETWORK) --restart unless-stopped \
-				-e WHISPER__MODEL=$(WHISPER_MODEL) -e WHISPER__INFERENCE_DEVICE=cpu -e WHISPER__TTL=-1 \
+				-e MODEL_SIZE=$(WHISPER_MODEL) -e DEVICE=cpu -e COMPUTE_TYPE=int8 \
 				-p $(HOST_STT_PORT):8000 \
 				$(WHISPER_IMAGE) > /dev/null; \
 		fi; \

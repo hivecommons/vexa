@@ -39,10 +39,10 @@
       "note": "Object storage for Lite and Compose (the `storage` sidecar): versitygw with its POSIX backend, recordings as plain files in a local volume. Apache-2.0 is Category A. Pinned by tag and digest in deploy/compose/docker-compose.yml and deploy/lite/Makefile (the gate scans the Lite Makefile image variables)."
     },
     {
-      "name": "fedirz/faster-whisper-server",
-      "license": "MIT",
+      "name": "ghcr.io/hivecommons/vexa-transcription-cpu",
+      "license": "Apache-2.0",
       "disposition": "sidecar",
-      "note": "Opt-in local CPU speech-to-text sidecar for Lite (LOCAL_STT, WHISPER_IMAGE in deploy/lite/Makefile). Pinned by digest (the last CPU build fedirz published). Upstream continues as speaches-ai/speaches (formerly fedirz/faster-whisper-server), MIT, Category A. User-pulled and not redistributed inside any vexaai/* artifact."
+      "note": "Opt-in local CPU speech-to-text sidecar for Lite (LOCAL_STT, WHISPER_IMAGE in deploy/lite/Makefile). Vexa's own transcription service (core/meetings/services/transcription, Dockerfile.cpu plus .github/quorum/transcription-cpu.overlay.Dockerfile), built and published by .github/workflows/quorum-images.yml; Apache-2.0 like the rest of this repository. Its Python dependencies are audited by gate:licenses (python-licenses.json, with tqdm in license-exceptions.json); NOTICE records the FFmpeg build that PyAV's wheels bundle. It also carries the faster-whisper `small` model weights (MIT). Pinned by tag and digest (main-<sha>-quorum). User-pulled and not redistributed inside any vexaai/* artifact."
     },
     {
       "name": "livekit/livekit-server",

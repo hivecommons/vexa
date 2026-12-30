@@ -33,7 +33,7 @@ Provisions PostgreSQL and storage (versitygw) sidecars, pulls/builds the lite im
 make -C deploy/lite up LOCAL_STT=1
 ```
 
-Runs a bundled **faster-whisper CPU server on the tiny model** (`vexa-lite-whisper`) on the same
+Runs Vexa's own **CPU transcription service on the tiny English model** (`vexa-lite-whisper`) on the same
 network and **auto-wires `TRANSCRIPTION_SERVICE_URL`** to it — real transcripts out of the box,
 slower than a GPU but zero setup. This is also how a **witness / human-eval box** always comes up
 with transcription ready. Verify it end-to-end (synthesize speech → transcribe):
@@ -42,11 +42,15 @@ with transcription ready. Verify it end-to-end (synthesize speech → transcribe
 make -C deploy/lite stt-smoke        # ✓ local STT transcribes (model=whisper-1 → words)
 ```
 
-Override the model or image for more accuracy: `WHISPER_MODEL=Systran/faster-whisper-small.en`, or
-a GPU image via `WHISPER_IMAGE=...`. (The client sends `model=whisper-1`, the OpenAI id;
-faster-whisper-server accepts it and serves `WHISPER_MODEL`.) The default image is
-`fedirz/faster-whisper-server:latest-cpu`, pinned by digest: that project no longer publishes, and its
-successor, speaches, configures and loads models differently, so it is not a drop-in `WHISPER_IMAGE`.
+Override the model or image for more accuracy: `WHISPER_MODEL=small` (baked into the image, so it
+starts with no download, but is slower on CPU), any other faster-whisper size or Hugging Face repo id
+(fetched on first start), or a GPU image via `WHISPER_IMAGE=...`. (The client sends `model=whisper-1`,
+the OpenAI id; the service accepts it and serves `WHISPER_MODEL`.) The default image is
+`ghcr.io/hivecommons/vexa-transcription-cpu`, built from
+[`core/meetings/services/transcription`](../../core/meetings/services/transcription) by
+`.github/workflows/quorum-images.yml` and pinned by tag and digest. The service caps a CPU worker at
+two concurrent transcriptions and answers `503` with `Retry-After` beyond that; the bot backs off and
+retries.
 
 After it finishes:
 
@@ -129,7 +133,7 @@ The repo-root `.env` (auto-seeded from `deploy/compose/.env` if present, else mi
 | `RUNTIME_API_TOKEN` | minted per boot | the runtime caller credential. Not exported to the container's programs: the entrypoint renders it into the environment of the runtime, agent-api and meeting-api only (a root-only copy of the supervisor config at `/run/vexa/supervisord.conf`). `make test` checks that no other process holds it. |
 
 `make` variables (not `.env`) for the bundled local STT: `LOCAL_STT=1` (off by default),
-`WHISPER_MODEL` (`Systran/faster-whisper-tiny.en`), `WHISPER_IMAGE`, `HOST_STT_PORT` (`8083`). When
+`WHISPER_MODEL` (`Systran/faster-whisper-tiny.en`), `WHISPER_IMAGE` (`ghcr.io/hivecommons/vexa-transcription-cpu`), `HOST_STT_PORT` (`8083`). When
 `LOCAL_STT=1`, the bundled server overrides `TRANSCRIPTION_SERVICE_URL` for you.
 
 Agent inference is BYO — point the runtime at your endpoint via `ANTHROPIC_*` / `VEXA_AGENT_MODEL`

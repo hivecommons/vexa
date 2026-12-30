@@ -47,7 +47,7 @@ test("the stack's infrastructure images are among the ones checked", () => {
   for (const name of ["postgres", "valkey/valkey"])
     assert.ok(HELM.some(({ ref }) => nameOf(ref) === name), `no literal ${name} image line in the Helm values`);
   // Lite's sidecars come from Makefile variables, the transcription unit from its own compose files.
-  for (const name of ["fedirz/faster-whisper-server", "postgres", "versity/versitygw", "nginx"])
+  for (const name of ["ghcr.io/hivecommons/vexa-transcription-cpu", "postgres", "versity/versitygw", "nginx"])
     assert.ok(PINS.has(name), `${name} is missing from scripts/pinned-images.mjs`);
 });
 

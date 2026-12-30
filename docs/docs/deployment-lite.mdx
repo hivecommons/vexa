@@ -73,9 +73,10 @@ make -C deploy/lite up LOCAL_STT=1
 make -C deploy/lite stt-smoke   # synthesizes speech in a container, asserts a transcript comes back
 ```
 
-The sidecar runs `fedirz/faster-whisper-server:latest-cpu`, pinned by digest in `deploy/lite/Makefile`
-(`WHISPER_IMAGE`). That project no longer publishes images, so the pin is its last CPU build; its
-known findings are listed in [`security/known-advisories.md`](https://github.com/Vexa-ai/vexa/blob/main/security/known-advisories.md).
+The sidecar runs Vexa's own CPU transcription service, `ghcr.io/hivecommons/vexa-transcription-cpu`
+(built from `core/meetings/services/transcription`), pinned by tag and digest in `deploy/lite/Makefile`
+(`WHISPER_IMAGE`). `WHISPER_MODEL` picks the model: `small` is baked into the image and needs no
+download; any other faster-whisper size or Hugging Face repo id is fetched on first start.
 
 Without a transcription backend, bots join and capture but produce no text — a default
 `POST /bots` answers `503` unless the spawn opts out
