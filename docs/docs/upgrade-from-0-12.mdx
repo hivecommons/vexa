@@ -1,9 +1,16 @@
 ---
 title: "Upgrading from 0.12 to 0.13"
-description: "What an operator on 0.12.x must change before and after moving to 0.13.3, on Docker Compose, Vexa Lite and Helm."
+description: "What an operator on 0.12.x must change before and after moving to 0.13, on Docker Compose, Vexa Lite and Helm."
 ---
 
-This page takes an install on 0.12.x to 0.13.3. Read it to the end before you start: several steps
+<Warning>
+**There is no stable 0.13 release yet.** 0.13.2 and 0.13.3 were never published, and 0.13.4 exists only as
+release candidates. The newest stable 0.12 release is `v0.12.28`; stay on it in production. This page
+describes the upgrade for when a stable 0.13 is published on
+[GitHub Releases](https://github.com/Vexa-ai/vexa/releases).
+</Warning>
+
+This page takes an install on 0.12.x to 0.13. Read it to the end before you start: several steps
 must happen before the new images boot, or a service refuses to start.
 
 ## Before you start
@@ -56,12 +63,15 @@ talk to 0.13 services (see [Upgrade every component together](#upgrade-every-com
 
 ## Upgrade steps
 
+In each block, set `RELEASE` to the tag of the stable 0.13 release. If the tag does not exist, the checkout
+fails and nothing after it on that line runs; stop there.
+
 <Tabs>
 <Tab title="Docker Compose">
 ```bash
-git fetch --tags && git checkout v0.13.3
-# pin the release
-sed -i.bak 's/^IMAGE_TAG=.*/IMAGE_TAG=v0.13.3/' deploy/compose/.env
+RELEASE=v0.13.x    # replace with the release tag
+# check out the release and pin its images
+git fetch --tags && git checkout "$RELEASE" && sed -i.bak "s/^IMAGE_TAG=.*/IMAGE_TAG=$RELEASE/" deploy/compose/.env
 # mint every secret 0.13 requires; replaces the old published defaults
 (cd deploy/compose && ./mint-dev-env.sh .env)
 # only if deploy/compose/.env still says DB_PASSWORD=postgres
@@ -73,9 +83,8 @@ Then read [Required changes](#required-changes) for anything you set by hand.
 </Tab>
 <Tab title="Vexa Lite">
 ```bash
-git fetch --tags && git checkout v0.13.3
-sed -i.bak 's/^IMAGE_TAG=.*/IMAGE_TAG=v0.13.3/' .env
-make lite
+RELEASE=v0.13.x    # replace with the release tag
+git fetch --tags && git checkout "$RELEASE" && sed -i.bak "s/^IMAGE_TAG=.*/IMAGE_TAG=$RELEASE/" .env && make lite
 ```
 
 `make lite` mints the database password and the storage root pair into `.env`, sets them on the
@@ -92,8 +101,8 @@ into the `vexa-lite-state` volume. If you run the Lite image with your own `dock
    refuses them):
 
 ```bash
-git fetch --tags && git checkout v0.13.3
-helm upgrade vexa deploy/helm/charts/vexa -n vexa -f my-values.yaml
+RELEASE=v0.13.x    # replace with the release tag
+git fetch --tags && git checkout "$RELEASE" && helm upgrade vexa deploy/helm/charts/vexa -n vexa -f my-values.yaml
 ```
 
 If you must keep `--reuse-values`, add `--set secrets.adminApiToken= --set database.password=`.
@@ -115,7 +124,7 @@ not send. The newer side refuses what it does not find.
   entries are dropped; an old runtime's callbacks get `401`; an old agent-api's messages to a new
   agent worker are dropped silently; an old gateway gets `401` on every agent worker's tool call.
 - **Do:** move the bot image, runtime, agent-api, agent worker image, meeting-api, gateway,
-  admin-api, MCP, flows-api, flows-worker, flows-mailbox, credential-broker and terminal to v0.13.3
+  admin-api, MCP, flows-api, flows-worker, flows-mailbox, credential-broker and terminal to the same 0.13 release
   in one step. `make up`, `make lite` and
   `helm upgrade` do this.
 
@@ -139,21 +148,21 @@ after the last 0.12 bot has left, or in a window with no meeting in flight.
 ### Image names
 
 The service images are now `vexaai/vexa-<service>`; they were `vexaai/v012-<service>`. The bot
-(`vexaai/vexa-bot`) and Lite (`vexaai/vexa-lite`) keep their names. v0.13.3 is published under both
-names with the same digests; later releases only under the new ones.
+(`vexaai/vexa-bot`) and Lite (`vexaai/vexa-lite`) keep their names. From
+v0.13.4-rc.1, only the new names are published.
 
 - **Hits:** Compose `.env` that sets `AGENT_IMAGE` or `AGENT_WORKER_IMAGE`; Helm values that
   override a component's `image.repository`, `runtime.agentImage` or `runtime.agentWorkerImage`;
   registry mirrors, pull-through caches and admission or scanning policies that list images by name;
   builds from source that name the MCP service's directory.
-- **If you skip it:** v0.13.3 still pulls under the old names, and the next release does not.
+- **If you skip it:** the pull fails, because the release is not published under the old names.
 - **Do:** change those names to `vexaai/vexa-*` and add the ten new repositories to a mirror's
   allow-list. The MCP service's source moved from `core/meetings/services/mcp` to
-  `core/gateway/services/mcp`. The full table is in [Image names from v0.13.3](/upgrade-image-names).
+  `core/gateway/services/mcp`. The full table is in [Image names in 0.13](/upgrade-image-names).
 
 ### Database schema
 
-0.13.3 changes the instance database (`vexa`), which admin-api, meeting-api, agent-api and flows
+0.13 changes the instance database (`vexa`), which admin-api, meeting-api, agent-api and flows
 share. The tables admin-api and meeting-api own (`users`, `api_tokens`, `platform_settings`,
 `meetings`, `meeting_sessions`, `transcriptions`) are the same as in 0.12.28.
 
@@ -438,7 +447,7 @@ Features that are built but not yet proven ship behind switches, and the release
   override it per feature with one line in `_global/POLICIES.md`:
   `features: {notifications: on, calls: off}`. `crm` and `browser_bots` follow `VEXA_FEATURES` alone.
   `calls` and `crm` also need their service: Compose profile `calls` / `crm`, Helm
-  `livekit.enabled` / `crm.enabled`. 0.13.3 publishes no CRM image, so `crm` needs one you build from
+  `livekit.enabled` / `crm.enabled`. 0.13 publishes no CRM image, so `crm` needs one you build from
   `core/crm`. Full table: [Feature switches](/configuration#feature-switches).
 
 ### New MCP tools
@@ -546,7 +555,7 @@ If you start the Lite image with your own `docker run` instead of `make lite`:
 
 ### Outbound mail kinds start off
 
-0.13.3 gives each kind of mail the deployment sends (minutes, recording, attendee report, bot scheduled, prepare, quarantine reply) its own switch, owned by the company’s `_global` account, and with the default `VEXA_MAIL_KINDS_DEFAULT=shipped` those kinds start **off**. Mail to the bot’s mailbox is also filtered by default (`VEXA_MAIL_INBOUND_FILTER=vexa`).
+0.13 gives each kind of mail the deployment sends (minutes, recording, attendee report, bot scheduled, prepare, quarantine reply) its own switch, owned by the company’s `_global` account, and with the default `VEXA_MAIL_KINDS_DEFAULT=shipped` those kinds start **off**. Mail to the bot’s mailbox is also filtered by default (`VEXA_MAIL_INBOUND_FILTER=vexa`).
 
 - **Hits:** every deployment that sends mail from flows today.
 - **If you skip it:** people stop receiving those mails after the upgrade, with no error.
@@ -600,7 +609,7 @@ None of these is on until you configure it:
 
 ## Helm: captured-signal tapes are off
 
-From 0.13.3 the chart sets `diagnostics.captureSignal: "false"`. A bot on Kubernetes stores no
+From 0.13 the chart sets `diagnostics.captureSignal: "false"`. A bot on Kubernetes stores no
 captured-signal tape (raw audio, captions, speaker events) unless you set it to `"true"`, or turn it
 on for the fleet or one account. Compose and Lite are unchanged. A value other than `"true"` or
 `"false"` stops the render.
