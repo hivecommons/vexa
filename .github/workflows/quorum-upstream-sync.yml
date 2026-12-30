@@ -15,8 +15,9 @@
 #    On conflict nothing is pushed to main: upstream main, plus one commit resetting
 #    .github/workflows/ to ours, is pushed to `sync/upstream-<date>` and the "Upstream sync conflict" PR (opened or updated) lists the conflicting files, so
 #    hive's hive, which watches hivecommons/vexa, picks it up.
-# 2. Safety net: any registered workflow whose file is not `.github/workflows/quorum-*` is
-#    disabled (none should exist, since the merge never brings upstream workflow files in).
+# 2. Safety net: any registered workflow whose file is not `.github/workflows/quorum-*` or
+#    our `ci-rerun-request.yml` is disabled (none should exist, since the merge never brings
+#    upstream workflow files in).
 # 3. Mirror releases: if the latest upstream (non-prerelease) release has no
 #    `ghcr.io/hivecommons/vexa-bot:<tag>-quorum.1` image yet, dispatch quorum-images.yml for
 #    it. That build is "upstream tag + our patches": the tag from Vexa-ai/vexa with the net

@@ -50,9 +50,11 @@ jobs:
             grep -q '^  workflow_dispatch:' ".github/workflows/$f"
           done
 
+      # ci-rerun-request.yml is the one exception: the hive looks the workflow up by that
+      # file name, and disable-upstream-workflows.sh keeps it too.
       - name: Every workflow file is named quorum-*
         run: |
-          bad="$(find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) ! -name 'quorum-*' -print)"
+          bad="$(find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) ! -name 'quorum-*' ! -name 'ci-rerun-request.yml' -print)"
           if [ -n "$bad" ]; then
             echo "::error ::these workflow files would be disabled by the upstream sync; rename them to quorum-*: $bad"
             exit 1

@@ -2,7 +2,8 @@
 
 Everything under `.github/quorum/` and every `.github/workflows/quorum-*.yml` file belongs to
 hivecommons. Upstream Vexa never ships files with these names, so upstream merges do not touch
-them. `.github/workflows/` holds ONLY our `quorum-*` workflows: the fork does not keep or run
+them. `.github/workflows/` holds ONLY our `quorum-*` workflows and `ci-rerun-request.yml`, which
+keeps its name because the hive looks it up by that name: the fork does not keep or run
 upstream Vexa-ai/vexa workflows (they need upstream secrets and publish to upstream registries).
 
 ## Upstream sync and workflow files
@@ -52,13 +53,14 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `workflows/quorum-image-cve-scan.yml` | Trivy HIGH/CRITICAL scan of the pinned third-party images and the published Quorum images, on Dockerfile/deploy changes, weekly (Monday 06:43 UTC) and dispatch |
 | `workflows/quorum-codeql.yml` | CodeQL for the TypeScript packages this fork patches, on pull requests, pushes to `main` and weekly (Monday 06:29 UTC) |
 | `workflows/quorum-hive-workflow-applier.yml` | Runs only on a hive `repository_dispatch` (`hive.workflow-apply.v1`) after `/hive approve`: validates a maintainer-approved diff for `.github/workflows/` and uploads it as the `validated-diff` artifact for a maintainer to push. It never pushes and never opens a PR |
+| `workflows/ci-rerun-request.yml` | Runs only on a hive `repository_dispatch` (`hive.ci-rerun.v1`): re-runs the failed CI jobs of an open pull request through the shared workflow in hivecommons/infra |
 | `quorum/plan.sh` | Resolves the source (release or main), image set, and image tags for a build |
 | `quorum/prepare-source.sh` | Materialises "upstream tag + our patches" into a build directory |
 | `quorum/transcription-cpu.overlay.Dockerfile` | Appended to upstream `Dockerfile.cpu`: bakes the Whisper model |
 | `quorum/transcription-gpu.overlay.Dockerfile` | Appended to upstream CUDA `Dockerfile`: bakes the realtime model for the GPU tier (amd64 only; `platforms` in `images.json` skips the arm64 leg) |
 | `quorum/upstream-sync.sh` | The merge logic used by the sync workflow |
 | `quorum/keep-our-workflows.sh` | Resets `.github/workflows/` to our main during a sync merge |
-| `quorum/disable-upstream-workflows.sh` | Safety net: disables every registered workflow whose file is not `quorum-*` |
+| `quorum/disable-upstream-workflows.sh` | Safety net: disables every registered workflow whose file is not `quorum-*` or `ci-rerun-request.yml` |
 | `quorum/RUNBOOK.md` | What to do when the sync conflicts or fails, an image build fails, or a deployed image must be backed out |
 
 Besides the suites named in its row above, `quorum-ci.yml`'s required `bot build and test` job
