@@ -64,6 +64,16 @@ def test_failed_import_can_retry_after_credentials_are_fixed(tmp_path):
     assert finish(tmp_path, 'u1', second['operation_id'])['status'] == 'completed'
 
 
+def test_an_unexpected_failure_is_logged_without_its_message(tmp_path, caplog):
+    def boom(): raise RuntimeError('clone https://user:s3cret@example.com/r.git failed')
+    with caplog.at_level('ERROR', logger='agent_api.workspace_import'):
+        job = jobs.start(tmp_path, 'u1', 'repo', 'main', boom)
+        assert finish(tmp_path, 'u1', job['operation_id'])['status'] == 'failed'
+    line = ' '.join(r.getMessage() for r in caplog.records)
+    assert f"operation_id={job['operation_id']} error_type=RuntimeError" in line
+    assert 's3cret' not in line
+
+
 def test_interrupted_operation_is_not_silently_replayed(tmp_path):
     folder = tmp_path / '.imports' / 'u1'; folder.mkdir(parents=True)
     import hashlib

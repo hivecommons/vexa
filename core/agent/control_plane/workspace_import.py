@@ -9,6 +9,7 @@ import contextvars
 import fcntl
 import hashlib
 import json
+import logging
 import re
 import threading
 from datetime import datetime, timezone
@@ -23,6 +24,8 @@ from control_plane.workspace_attach import _safe_subject_dir
 from shared import git_provider
 from shared.atomic_json import write_json_atomic
 from shared.git_redaction import redact
+
+logger = logging.getLogger("agent_api.workspace_import")
 
 
 def _now() -> str:
@@ -121,7 +124,10 @@ def start(root: str | Path, subject: str, repo: str, ref: str,
         except HTTPException as exc:
             job.update(status='failed', error=redact(str(exc.detail)),
                        error_status=exc.status_code, updated_at=_now())
-        except Exception:
+        except Exception as exc:
+            # Class name only: the message and traceback can carry a credential or a remote URL.
+            logger.error('workspace import failed operation_id=%s error_type=%s',
+                         operation_id, type(exc).__name__)
             job.update(status='failed', error='Repository import failed. Check the workspace before retrying.',
                        error_status=500, updated_at=_now())
         finally:
