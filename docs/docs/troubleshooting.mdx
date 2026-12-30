@@ -173,9 +173,10 @@ of audio.
   returned nothing for. `short` is whole turns under a second that were not sent (see
   `BOT_SPEAKER_MIN_FINAL_AUDIO_SEC`). Any `dropped` seconds also appear as an `[AUDIO-DROPPED]` line
   naming the reason.
-- `[TranscriptionClient] timeout (attempt n/4)` lines mean requests are outliving
-  `BOT_STT_TIMEOUT_SEC` (default 90 s). Raise it, or move to a faster backend. Requests that answer
-  within it are waited for, however long they take.
+- `[TranscriptionClient] [STT-TIMEOUT] request … exceeded …ms on attempt n/4` lines mean a request
+  outlived its own timeout. Each timeout is sized to the request's audio: 3 s per second of audio plus
+  upload time, at least 30 s and at most `BOT_STT_TIMEOUT_SEC` (default 90 s). If the logged limit
+  equals `BOT_STT_TIMEOUT_SEC`, raise it; otherwise move to a faster backend.
 - Repeated `[SpeakerStreams] [FILTERED] Hallucination … "Thank you."` lines on short windows are the
   STT answering near-silence. They are filtered out and are not missing speech.
 - `[TranscriptionClient] [STT-OVERLOAD]` and `[SttGate] [BREAKER-OPEN]` lines mean the transcription

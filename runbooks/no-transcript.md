@@ -44,7 +44,7 @@ captured=…s submitted=…s transcribed=…s (…% of captured) no_speech=…s 
 | `captured` stays 0 | the bot hears no audio | the problem is in the meeting, not in STT: check the bot was admitted and is not alone in the call |
 | `captured` rises, `submitted` stays 0 | audio is held back by the bot | look for `[AUDIO-DROPPED]` and its reason |
 | `submitted` rises, `transcribed` stays flat | the backend is not answering or answers nothing | read the `[TranscriptionClient]` lines below |
-| `[TranscriptionClient] timeout (attempt n/4)` | requests outlive `BOT_STT_TIMEOUT_SEC` (default 90 s); a remote STT can take 15 to 30 s for a few seconds of audio | raise the timeout, or move to a faster backend |
+| `[TranscriptionClient] [STT-TIMEOUT] request … exceeded …ms on attempt n/4` | a request outlived its own timeout, which is sized to its audio: 3 s per second of audio plus upload time, at least 30 s and at most `BOT_STT_TIMEOUT_SEC` (default 90 s); a remote STT can take 15 to 30 s for a few seconds of audio | if the logged limit equals `BOT_STT_TIMEOUT_SEC`, raise it; otherwise move to a faster backend |
 | `[TranscriptionClient] [STT-OVERLOAD]` or `[SttGate] [BREAKER-OPEN]` | the backend answered 429, 503 or a 5xx; the bot pauses and resends in order | fix the backend's capacity. Nothing is lost unless a speaker's held audio passes 300 s, which logs `[AUDIO-DROPPED]` with the missing time range |
 | `[SpeakerStreams] [FILTERED] Hallucination` | the STT answered near-silence and the line was filtered | nothing: this is not missing speech |
 | `no_speech` or `short` high, the rest healthy | silence, or turns under a second that are not sent (`BOT_SPEAKER_MIN_FINAL_AUDIO_SEC`) | nothing |
