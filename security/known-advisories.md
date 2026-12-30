@@ -173,10 +173,16 @@ Media server for calls, off by default. 22 findings, expires 2027-01-11. v1.14.1
 LiveKit itself, and leaves 12. These entries only hold the scan until that separate pull request merges, and it
 deletes them.
 
-### `versity/versitygw:v1.11.0`
+### `versity/versitygw:v1.12.0`
 
-Object storage for Compose and Lite. 19 findings, expires 2027-01-11. v1.12.0 leaves 9. These entries only hold the
-scan until that separate pull request merges, and it deletes them.
+Object storage for Compose and Lite. 9 findings, expires 2027-01-18.
+
+- **Go code in the binary (6).** Treat as reachable: `govulncheck` 1.11.0 finds the vulnerable functions linked into
+  the binary. They are the standard library's HTTP client, multipart and JSON code (Go 1.27.4) and
+  `golang.org/x/net` 0.63.0. v1.12.0 is the newest release and none carries the fixes, which are in Go 1.27.5 and
+  `golang.org/x/net` 0.64.0.
+- **BusyBox (3, CVE-2026-124747).** `wget` resuming an FTP download. Vexa runs `wget` here only for a loopback health check,
+  without resume. Clears with the next versitygw release.
 
 ### `edoburu/pgbouncer:latest`
 
