@@ -89,99 +89,108 @@ before renewing.
 
 ## Third-party images (Trivy)
 
-[`.github/workflows/quorum-image-cve-scan.yml`](../.github/workflows/quorum-image-cve-scan.yml) scans
-these images weekly and on any change to a Dockerfile, `deploy/` or the pinned-image list, failing on
-any fixed CRITICAL or HIGH finding not listed here. Allow file: [`.github/trivy-ignore-third-party.yaml`](../.github/trivy-ignore-third-party.yaml), used only for the
-third-party images the repository pins ([`scripts/pinned-images.mjs`](../scripts/pinned-images.mjs): every compose
-file and Helm chart under `deploy/`, every tracked Dockerfile's base, `docker run` in `deploy/` scripts), never for
-Vexa's own images. Each entry is a fixed CRITICAL or HIGH advisory inside an upstream image, scoped by
-package URL to the package it was found in, and expires on the date it comes back for review. There are two
-tiers. Findings that should clear with an upstream rebuild expire 2026-12-19, two weeks out, so the next scan
-re-reads them promptly. Findings that cannot clear under the present rules (an abandoned upstream, an
-immutable version tag, an end-of-life base) expire 2026-12-31. Produced from a Trivy 0.74.0 scan on
-2026-10-10, updated 2026-12-02: six digest-only pins refreshed (`edoburu/pgbouncer`, `nginx:alpine-slim`,
-`node:22-trixie-slim`, `postgres:17-alpine`, `python:3.12-slim`, `valkey/valkey`), new fixed findings
-surfaced on the six images below that had no newer digest or an incompatible newer version available.
-Updated 2026-12-05: a newer Trivy database surfaced fixed findings on five images whose pinned tag still
-resolves to the same digest upstream (`docker buildx imagetools inspect` and `crane digest` agree with every
-pin): `certifi` in `fedirz/faster-whisper-server`, `cross-spawn` in `mcr.microsoft.com/playwright` and
-`node:22-trixie-slim`, and Debian OpenSSL in `node:22-trixie-slim`, `python:3.12-slim` and `python:3.10-slim`.
+[`.github/workflows/quorum-image-cve-scan.yml`](../.github/workflows/quorum-image-cve-scan.yml) scans every
+image the repository pins ([`scripts/pinned-images.mjs`](../scripts/pinned-images.mjs) lists them) weekly, and
+on any change to a Dockerfile or `deploy/`. It fails on any fixed CRITICAL or HIGH finding that is not in
+[`.github/trivy-ignore-third-party.yaml`](../.github/trivy-ignore-third-party.yaml).
 
-| Image | Role | Findings | Why it is accepted |
-|---|---|---|---|
-| `postgres:17-alpine` | Compose and Helm database | Go standard library inside `gosu` (1 critical, 24 high) | `gosu` runs once at container start to drop from root before exec'ing postgres and reads no network input. Clears when Docker rebuilds `gosu` with a newer Go; the digest pin moves with it. |
-| `mcr.microsoft.com/playwright:v1.56.0-noble` | Base of `vexa-lite` and `vexa-bot` | npm's bundled `tar`, `glob`, `minimatch`, `brace-expansion`, `picomatch`, `sigstore`, `pacote`, `ip-address`, `cross-spawn` 7.0.6 (CVE-2026-137198); Ubuntu `apt`, `libbrotli1`, OpenSSL and GnuPG | npm runs only while those images build. Moving the base moves the browser the bot joins meetings with, which is a release decision. `cross-spawn` 7.0.6 is npm's own bundled copy; the `v1.56.0` tag is immutable, so the fix (7.1.0) arrives only with a Playwright version bump, which is a release decision. Expires 2026-12-31. |
-| `litellm/litellm:v1.103.9` | `llm-shim`, off by default (Compose profile) | Python `filelock`, `dnspython`, `oauthlib`, `pyasn1`, `pypdf` and Wolfi `libexpat1`, `nodejs-26`, `openssl-4.0`, `py3-pip-wheel` in LiteLLM's image | Every LiteLLM release scanned on 2026-10-27 (v1.103.9 to v1.106.4) carries the `filelock` finding; the fix is a filelock major. v1.104 and later refuse to start without a master key, which this stateless shim does not set (llm-shim/README.md), so the pin stays on the v1.103 line until that is decided. |
-| `livekit/livekit-server:v1.13.11` | Compose and Helm's WebRTC SFU | Alpine `busybox`, `libcrypto3`; Go's `golang.org/x/net` and `github.com/klauspost/compress` | v1.13.11 is the latest release (2026-10-25); the next release is taken when it is published. |
-| `fedirz/faster-whisper-server:latest-cpu` (by digest) | Lite `LOCAL_STT`, opt-in | Python and Ubuntu packages, Pillow 10.4.0 and `certifi` 2024.8.30 (CVE-2026-144304) among them; Ubuntu `apt`, `libbrotli1` | The image is no longer maintained upstream (its last CPU build is from 2024-10-01; the project continues as `ghcr.io/speaches-ai/speaches`). Pinned by digest so every install runs the bytes scanned here. speaches is not a drop-in replacement: it configures and loads models differently, and its `0.8.3-cpu` image scanned with more fixed CRITICAL and HIGH findings (45) than this one (19) on 2026-10-22. `certifi`'s fix is 2026.10.18, which only a rebuild of the abandoned image would carry. Replacing the sidecar with speaches is a separate change, and is the only route to clearing it. Expires 2026-12-31. |
-| `node:22-trixie-slim` (by digest) | Base of the terminal and of the mock-bot CI image | npm's bundled `brace-expansion`, `pacote`, `ip-address`, `picomatch`, `sigstore`, `cross-spawn` 7.0.6 (CVE-2026-137198); Debian 13.8 `libssl3t64` and `openssl-provider-legacy` 3.5.9 (CVE-2026-107494, CVE-2026-124709) | The terminal's runtime stage removes npm, and the built terminal image scans clean (`quorum-image-cve-scan.yml`). The mock bot is a CI test image, never published; it moved off `node:20-slim` (6 critical, 33 high) for this base. The OpenSSL fix is 3.5.10-1~deb13u1, published in Debian but not yet in a Docker Library build for this tag; it clears on the next rebuild, so it expires 2026-12-19. `cross-spawn` clears with the same rebuild's newer npm, but shares its entry with the immutable Playwright tag, so it expires 2026-12-31. |
-| `nginx:alpine-slim` (by digest) | Transcription stack load balancer (`deploy/transcription`) | none | `nginx:alpine` of 2026-10-22 carried fixed `curl` and `brotli` advisories with no newer build; the stack moved to `nginx:alpine-slim` of 2026-10-24 (core modules only, all `nginx.conf` uses), which has no fixed CRITICAL or HIGH finding. |
-| `python:3.10-slim` | Base of the operator-built CPU transcription image | `wheel`, `jaraco.context` shipped with the base's packaging tools; Debian `apt`, `libzstd1`, `zlib1g`; Debian 13.7 `libssl3t64`, `openssl`, `openssl-provider-legacy` 3.5.7 (CVE-2026-107494, CVE-2026-124709) | Vexa publishes no transcription image; the operator's build inherits them. `python:3.10` reached end of life in October 2026 and Docker Library no longer rebuilds the `3.10-slim` tag with Debian security updates, so the OpenSSL fix (3.5.10-1~deb13u1) will not arrive; a 3.12 or 3.13 base, or a replacement transcription image, is needed. Part of the transcription image decision (S72). Expires 2026-12-31. |
-| `python:3.12-slim` (by digest) | Base of every Python service image | Debian 13.8 `libssl3t64`, `openssl`, `openssl-provider-legacy` 3.5.9 (CVE-2026-107494, CVE-2026-124709) | The fix is OpenSSL 3.5.10-1~deb13u1, published in Debian but not in the digest Docker Library built for this tag; every Python service image Vexa publishes is built FROM it. Clears on the next Docker Library rebuild, which is expected within days. Expires 2026-12-19. |
-| `nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04` | Base of the operator-built GPU transcription image | Ubuntu 22.04 OpenSSL, GnuPG and `apt` | As above; moving the CUDA base is part of the transcription image decision (S72). |
+**The rule:** fix a finding by moving the image. An entry is only for a finding with no fixed build to move to,
+or where the move is not possible yet. Each entry names one advisory, one image (or file inside it) and the
+package version, gives its reason, and expires. On that date the scan goes red and the finding is read again.
+Before renewing an entry, check whether a newer build exists.
 
-`valkey/valkey`, `edoburu/pgbouncer` and `searxng/searxng` had no fixed CRITICAL or HIGH finding. `versity/versitygw:v1.11.0` (built with Go 1.27.3) and `searxng/searxng:2026.10.24-ef0ec03da` scanned the same on 2026-12-02; they replace v1.9.0, which still carried CVE-2026-111943, and 2026.9.5, which carried `certifi` GHSA-6q48-6c7w-9gw2.
+Counts below are from the [scan of 2026-12-30 with an empty allow list](https://github.com/hivecommons/vexa/actions/runs/52806180518). "Not assessed" means nobody has
+checked whether Vexa can reach the vulnerable code; read it as "assume it can".
 
-Later the same day, re-running the scan against those digests (a newer Trivy database) surfaced further fixed
-findings, none with a newer digest published yet: OpenSSL (`libssl3`/`libcrypto3`/`openssl`) across
-`livekit/livekit-server`, `nginx:alpine-slim`, `edoburu/pgbouncer`, `postgres:17-alpine`, `valkey/valkey` and
-`versity/versitygw`; `busybox` (`busybox-binsh`, `ssl_client`) across the same six Alpine images; `libapt-pkg`
-(the shared-library split of `apt`) on `nvidia/cuda`, `fedirz/faster-whisper-server`,
-`mcr.microsoft.com/playwright` and `python:3.10-slim`; PostgreSQL client libraries `libpq` and
-`postgresql18-client` bundled in `edoburu/pgbouncer`; `libxml2` in `postgres:17-alpine`; and `zlib`/`musl` in
-`edoburu/pgbouncer`. `node:22-trixie-slim`'s refreshed digest also carries a newer bundled npm `tar` (7.5.22,
-up from 6.2.1), which newly fails on the same node-tar advisories `mcr.microsoft.com/playwright`'s own bundled
-`tar` (7.4.3) already carries; both are accepted under the existing npm reasoning above.
+`python:3.12-slim`, `valkey/valkey` and `searxng/searxng` have no findings and no entries.
 
-On 2026-12-05 a newer Trivy database turned five of the pinned images red again, with no digest change upstream
-(verified per tag: the current digest equals the pin). None is fixable by moving a pin. The Debian OpenSSL
-findings in `node:22-trixie-slim` and `python:3.12-slim` clear when Docker Library rebuilds those tags with
-OpenSSL 3.5.10-1~deb13u1 and are re-read on 2026-12-19. The other three need a decision, not a rebuild:
-`mcr.microsoft.com/playwright` carries `cross-spawn` 7.0.6 until the Playwright version is bumped,
-`fedirz/faster-whisper-server` carries `certifi` 2024.8.30 until it is replaced (speaches), and
-`python:3.10-slim` carries OpenSSL 3.5.7 because the 3.10 line is end of life; those expire 2026-12-31.
+### `postgres:17-alpine`
 
-On 2026-12-10 newly published advisories turned six pinned images red on every pull request: glibc
-(`libc-bin`, `libc6`, CVE-2026-136270) in `python:3.12-slim`, `python:3.10-slim`, `node:22-trixie-slim`,
-`mcr.microsoft.com/playwright`, `nvidia/cuda` and `fedirz/faster-whisper-server`; `dbus` (CVE-2026-143951)
-in `mcr.microsoft.com/playwright` and `fedirz/faster-whisper-server`; and npm's bundled `tar`
-(CVE-2026-140118, CVE-2026-140119) in `mcr.microsoft.com/playwright` and `node:22-trixie-slim`. Each tag was
-resolved against its registry: only `node:22-trixie-slim` has a newer digest (a Node 22.24.0 rebuild of
-2026-12-09), and the pin moves to it, but it sits on the same Debian layer (glibc 2.41-12+deb13u5) and
-bundles the same npm 10.9.9 with `tar` 7.5.22, so it does not clear these findings. Every other pin is still
-the current digest of its tag. The Debian 13.8 glibc finding in `node:22-trixie-slim` and `python:3.12-slim`
-clears on the next Docker Library rebuild (fix 2.41-12+deb13u6) and is re-read on 2026-12-19; the rest
-follow each image's existing reasoning above (immutable Playwright tag, end-of-life `python:3.10`,
-unmaintained `fedirz/faster-whisper-server`, the S72 transcription image decision for `nvidia/cuda`) and
-expire 2026-12-31.
+Database for Compose, Helm and Lite. 33 findings; the pin is the tag's current build.
 
-On 2026-12-14 two newly published advisories turned two pinned images red on every pull request, both
-against pins that are already the current digest of their tag (`crane digest` reports the same digest as
-the pin for `litellm/litellm:v1.103.9` and `livekit/livekit-server:v1.13.11`), so neither is fixable by
-moving a pin. `nodejs-26` in `litellm` (CVE-2026-143941 on the first scan; the current Trivy database
-reports the same package as CVE-2026-143942, CVE-2026-143943 and CVE-2026-143948, all fixed in 26.15.0-r0)
-follows the v1.103 freeze above: v1.104 and later refuse to start without a master key.
-`github.com/klauspost/compress` in `livekit-server`
-(CVE-2026-116591, fixed 1.20.2) is linked into the upstream binary and clears with the next release. Both
-expire 2026-12-31. The same run also hit Trivy's default 5m analysis timeout on the large
-`mcr.microsoft.com/playwright` image (a timeout, not a finding); `quorum-image-cve-scan.yml` now passes a
-20m `timeout` for every third-party image and allows the job 30 minutes.
+- **`gosu` (30, Go standard library 1.24.6; expires 2027-02-08).** Not reachable. `gosu` runs once at container
+  start to drop from root. `govulncheck` 1.11.0 (database of 2026-12-16) on the amd64 binary from the pinned
+  image finds none of the 30 advisories' vulnerable functions, and the binary contains no `net`, `crypto`, `mime` or
+  `encoding` package at all. The arm64 binary was not checked. 1.20 is the newest `gosu`, and the project
+  [does not rebuild](https://github.com/tianon/gosu/blob/master/SECURITY.md) for advisories in code it does not
+  call, so expect to renew this until a release uses a newer Go.
+- **BusyBox (3, CVE-2026-124747; expires 2027-01-25).** The bug is in `wget` resuming an FTP download. Vexa does
+  not run `wget` in this image. Clears when Docker rebuilds the tag with BusyBox 1.38.0-r12.
 
+### `node:22-trixie-slim`
 
-On 2026-12-24 the weekly scan's new findings were re-read. `python:3.12-slim`, `node:22-trixie-slim`,
-`postgres:17-alpine` and `valkey/valkey:8-alpine` had newer digests carrying fixes, and the pins move to
-them. Accepted until 2026-12-31, with no build carrying the fix: `busybox` in `livekit-server`,
-`nginx:alpine-slim`, `edoburu/pgbouncer` and `versitygw` v1.11.0; Go `golang.org/x/net` and standard
-library in `livekit-server`, `versitygw` and postgres' `gosu`; shadow (CVE-2026-150246) in
-`python:3.10-slim` and Playwright; glibc and `nodejs-26` in `litellm` (v1.103 freeze above). `versitygw`
-v1.12.0 has a newer `busybox` but not the Go fixes; moving the object store's version is left as its own
-change.
+Build and runtime base of the terminal, source of Node for the agent worker, and base of the mock bot (a CI test
+image that is never published). 36 findings, expires 2027-02-01; the pin is the tag's current build.
 
-The pull request run of the same 2026-12-24 re-read surfaced four more findings the weekly run could
-not see, all against pins that are the current digest of their tag (checked 2026-12-24): a second
-`litellm` glibc advisory (CVE-2026-146838, the same 2.44-r9 packages as CVE-2026-136270, fixed
-2.44-r34) and `litellm`'s `pypdf` 6.21.2 (CVE-2026-150312, fixed 7.2.0), both under the v1.103 freeze
-above; `busybox` 1.38.0-r9 in the freshly re-pinned `postgres:17-alpine` (CVE-2026-124747, fixed
-1.38.0-r12, not yet in a Docker Library build of the tag); and npm's bundled
-`http-cache-semantics` 4.2.0 (CVE-2026-93750, fixed 4.3.0) in `node:22-trixie-slim` and Playwright,
-which no npm release bundled in those bases carries. All are accepted until 2026-12-31.
+All are in packages bundled inside npm 10.9.9 (`tar`, `cross-spawn`, `brace-expansion`, `pacote`, `sigstore`,
+`picomatch`, `ip-address`, `http-cache-semantics`). npm runs only while an image builds, on the repository's own
+lockfile and pinned packages. The terminal and agent-worker images then delete npm, and both scan clean.
+
+Moving npm would not clear them: npm 12.2.3, the newest, still asks for `tar` 7, and most of the `tar` advisories
+are fixed only in 8. They clear when Node 22 bundles a fixed npm, or at the move off Node 22, whose support ends
+2027-04-30.
+
+### `nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04`
+
+Base of the GPU transcription image. 20 findings in Ubuntu's OpenSSL, GnuPG, `apt` and glibc, expires 2027-01-25.
+
+The tag is not rebuilt, so the base keeps them. The Dockerfile upgrades the Ubuntu packages, and the image built from
+it (`vexa-transcription-gpu`) scans clean. Newer CUDA 12 bases exist; moving to one needs a test on a GPU, tracked in
+[hive#28810](https://github.com/hivecommons/hive/issues/28810).
+
+### `mcr.microsoft.com/playwright:v1.56.0-noble`
+
+Base of the bot images and of Lite. 109 findings, expires 2027-01-14: 86 in packages bundled inside npm, 23 in Ubuntu
+packages.
+
+The tag never changes, so the base keeps them. `Dockerfile.env` upgrades the Ubuntu packages and deletes npm, and
+`vexa-bot` and `vexa-meet-join-env` scan clean. Lite upgrades the Ubuntu packages but keeps npm, which it uses only
+while building; this repository does not build or scan Lite's image.
+
+`v1.66.1-noble` has 22 findings, but moving changes the browser that joins meetings, so it has to be tested in real
+ones: [hive#28809](https://github.com/hivecommons/hive/issues/28809).
+
+### `fedirz/faster-whisper-server:latest-cpu`
+
+Lite's opt-in local transcription (`LOCAL_STT=1`). 96 findings, expires 2027-01-14.
+
+The project stopped publishing this image in October 2024, so no fix will come. The findings include packages that
+handle web requests (`h11`, `starlette`, `python-multipart`, `gradio`) and image files (`pillow`). Reachability is not
+assessed. Its successor, speaches, has 90 findings of its own. Replacing or dropping the sidecar is
+[hive#28808](https://github.com/hivecommons/hive/issues/28808).
+
+### `litellm/litellm:v1.103.9`
+
+Compose's opt-in `llm-shim`. 42 findings, expires 2027-01-14. Reachability is not assessed. The port binds to loopback,
+and only the Compose networks reach the service.
+
+v1.116.0 has no findings, but from 1.104.0 LiteLLM refuses to start without a master key, which the shim deliberately
+does not set. v1.103.11, the newest on this line, still has 31. The decision is [hive#28807](https://github.com/hivecommons/hive/issues/28807).
+
+### `livekit/livekit-server:v1.13.11`
+
+Media server for calls, off by default. 22 findings, expires 2027-01-11. v1.14.1 is out, fixes security issues in
+LiveKit itself, and leaves 12. These entries only hold the scan until that separate pull request merges, and it
+deletes them.
+
+### `versity/versitygw:v1.11.0`
+
+Object storage for Compose and Lite. 19 findings, expires 2027-01-11. v1.12.0 leaves 9. These entries only hold the
+scan until that separate pull request merges, and it deletes them.
+
+### `edoburu/pgbouncer:latest`
+
+Helm's optional connection pooler. 92 findings, expires 2027-01-11. The current build leaves 13, and carries
+PgBouncer 1.26.2, a security release. These entries only hold the scan until that separate pull request merges, and
+it deletes them.
+
+### `nginx:alpine-slim`
+
+Load balancer for the transcription stack. 13 findings, expires 2027-01-11. The current build leaves 9. These
+entries only hold the scan until that separate pull request merges, and it deletes them.
+
+### `python:3.10-slim`
+
+Base of the CPU transcription image. 16 findings, expires 2027-01-11. Python 3.10 is end of life and the tag is no
+longer rebuilt. Moving to `python:3.12-slim` leaves none. These entries only hold the scan until that separate pull
+request merges, and it deletes them.
