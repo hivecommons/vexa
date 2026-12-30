@@ -43,6 +43,9 @@ export async function GET(request: NextRequest) {
       headers: { "X-API-Key": token },
       cache: "no-store",
     });
+    if (!meetingsRes.ok) {
+      console.warn(`[webhooks/deliveries] meetings fetch rejected: status=${meetingsRes.status}`);
+    }
     if (meetingsRes.ok) {
       const meetingsData = await meetingsRes.json();
       const meetings = meetingsData.meetings || [];
@@ -105,6 +108,9 @@ export async function GET(request: NextRequest) {
         headers: { "X-Admin-API-Key": VEXA_ADMIN_API_KEY },
         cache: "no-store",
       });
+      if (!userRes.ok) {
+        console.warn(`[webhooks/deliveries] test deliveries fetch rejected: status=${userRes.status}`);
+      }
       if (userRes.ok) {
         const userData = await userRes.json();
         const testDeliveries = userData.data?.webhook_deliveries || [];
@@ -147,7 +153,8 @@ export async function GET(request: NextRequest) {
     };
 
     return NextResponse.json({ deliveries, stats });
-  } catch {
+  } catch (error) {
+    console.warn(`[webhooks/deliveries] listing failed: ${(error as Error).message}`);
     return NextResponse.json({
       deliveries: [],
       stats: { total: 0, delivered: 0, retrying: 0, failed: 0 },
