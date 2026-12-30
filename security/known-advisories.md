@@ -102,7 +102,7 @@ Before renewing an entry, check whether a newer build exists.
 Counts below are from the [scan of 2026-12-30 with an empty allow list](https://github.com/hivecommons/vexa/actions/runs/52806180518). "Not assessed" means nobody has
 checked whether Vexa can reach the vulnerable code; read it as "assume it can".
 
-`python:3.12-slim`, `valkey/valkey` and `searxng/searxng` have no findings and no entries.
+`python:3.12-slim`, `valkey/valkey`, `searxng/searxng` and `litellm/litellm` v1.116.0 have no findings and no entries.
 
 ### `postgres:17-alpine`
 
@@ -158,14 +158,6 @@ The project stopped publishing this image in October 2024, so no fix will come. 
 handle web requests (`h11`, `starlette`, `python-multipart`, `gradio`) and image files (`pillow`). Reachability is not
 assessed. Its successor, speaches, has 90 findings of its own. Replacing or dropping the sidecar is
 [hive#28808](https://github.com/hivecommons/hive/issues/28808).
-
-### `litellm/litellm:v1.103.9`
-
-Compose's opt-in `llm-shim`. 42 findings, expires 2027-01-14. Reachability is not assessed. The port binds to loopback,
-and only the Compose networks reach the service.
-
-v1.116.0 has no findings, but from 1.104.0 LiteLLM refuses to start without a master key, which the shim deliberately
-does not set. v1.103.11, the newest on this line, still has 31. The decision is [hive#28807](https://github.com/hivecommons/hive/issues/28807).
 
 ### `livekit/livekit-server:v1.14.1`
 

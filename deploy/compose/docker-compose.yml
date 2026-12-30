@@ -2156,7 +2156,21 @@ services:
     profiles: ["llm-shim"]
     # PINNED, deliberately: this is a third-party compatibility surface we vouch for, and both
     # dialects move. Bump it on purpose, never implicitly.
-    image: ${LLM_SHIM_IMAGE:-litellm/litellm:v1.103.9@sha256:e5173d12ab1bbfaac623a499716d69a7a134f4732fa0faa527ee07861468f22f}
+    image: ${LLM_SHIM_IMAGE:-litellm/litellm:v1.116.0@sha256:3da50b8ad7c69c7188b1da1bde3c42f0b60d87abdf4d931a374e916dfc041c31}
+    # Refuses to start on an empty or well-known master key. LiteLLM's own check catches only an empty
+    # key and `sk-1234`, and names its variable rather than the one to set here.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        case "$$LITELLM_MASTER_KEY" in
+          ""|sk-1234|changeme|change-me|CHANGE-ME|CHANGE_ME|default|secret|password)
+            echo "llm-shim: LLM_SHIM_MASTER_KEY is unset or a well-known value - refusing to start." >&2
+            echo "  Run deploy/compose/mint-dev-env.sh (make up does); it mints one into .env. By hand: openssl rand -hex 32" >&2
+            exit 1;;
+        esac
+        exec litellm "$$@"
+      - llm-shim
     networks: [vexa, workers]     # MUST match the stack: workers resolve it on `workers`
     ports:
       - "127.0.0.1:${LLM_SHIM_PORT:-14000}:4000"
@@ -2172,6 +2186,9 @@ services:
       # Consumed only by that local file's fallback leg; empty (and unused) in a shipped deployment.
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
       - LLM_SHIM_FALLBACK_MODEL=${LLM_SHIM_FALLBACK_MODEL:-google/gemini-2.5-flash-lite}
+      # The key every caller must send. No default, and no `:?`: compose would then fail for every
+      # deployment that never starts this profile. The entrypoint above refuses an empty one instead.
+      - LITELLM_MASTER_KEY=${LLM_SHIM_MASTER_KEY:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"   # so an endpoint on the HOST is reachable from here
     healthcheck:

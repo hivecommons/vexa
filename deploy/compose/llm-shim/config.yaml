@@ -35,7 +35,7 @@ model_list:
       #     enable_thinking: false
 litellm_settings:
   drop_params: true          # a model that lacks a parameter should answer, not 400
-# NO master_key: setting one turns on LiteLLM's virtual-key management, which REQUIRES a database
-# ("No connected db") — a whole stateful component for a stateless translator. Security here is
-# topology instead: the port binds to loopback and the service is reachable only on the compose
-# network. NEVER expose this service publicly; it forwards to your model with your upstream key.
+# The master key is not in this file. Compose passes LLM_SHIM_MASTER_KEY from .env as
+# LITELLM_MASTER_KEY, which LiteLLM reads itself, and callers must send it. It needs no database: only
+# LiteLLM's virtual keys do, and this shim does not use them.
+# NEVER expose this service publicly all the same: it forwards to your model with your upstream key.

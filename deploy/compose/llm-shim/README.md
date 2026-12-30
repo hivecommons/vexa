@@ -15,6 +15,10 @@ and skip this. Raw **vLLM / Ollama / llama.cpp / TGI** serve only OpenAI: use th
 
 ## Run it
 
+The shim needs a master key and refuses to start without one. `make up` (or `mint-dev-env.sh`) mints
+`LLM_SHIM_MASTER_KEY` into `.env`; by hand, use `openssl rand -hex 32`. An install that predates the key
+gets one the next time either runs. Then:
+
 ```bash
 docker compose --profile llm-shim up -d llm-shim
 ```
@@ -23,19 +27,22 @@ Then set the deployment's model config to the shim:
 
 ```
 base_url = http://llm-shim:4000     # from inside compose
-api_key  = (none needed)
+api_key  = the value of LLM_SHIM_MASTER_KEY
 model    = $LLM_SHIM_MODEL
 ```
 
-**The shim has no auth of its own, by design.** Enabling LiteLLM's key management pulls in a
-required database — a stateful component for a stateless translator. Instead it binds to loopback
-and lives on the compose network only. **Never expose this port publicly:** it forwards to your
-model carrying your upstream key.
+In `.env` that is `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN`; then recreate `agent-api`. A request
+without the key gets a 401.
+
+The key is checked in memory, so the shim stays stateless: only LiteLLM's virtual keys need a database, and
+the shim does not use them. It also binds to loopback and lives on the compose networks only. **Never
+expose this port publicly:** it forwards to your model carrying your upstream key.
 
 ## Configure
 
 | Variable | Meaning |
 |---|---|
+| `LLM_SHIM_MASTER_KEY` | the key callers must send; required, no default |
 | `LLM_SHIM_UPSTREAM` | the OpenAI-compatible endpoint, **including `/v1`** |
 | `LLM_SHIM_MODEL` | the model id that endpoint serves |
 | `LLM_SHIM_UPSTREAM_KEY` | upstream key; `none` for a keyless local server |
@@ -63,11 +70,12 @@ would be a vendor assumption baked into a model-agnostic product.
 
 ## Pins, and why
 
-The image is pinned to `litellm/litellm:v1.103.9` (by digest) on **Docker Hub** — `ghcr.io/berriai` refuses
-anonymous pulls, which would break a fresh deployment with an opaque `denied`. Inside the image the
-FastAPI pin is already correct; when running LiteLLM from source instead, `fastapi<0.116` is required: newer FastAPI removed `get_flat_dependant`, which
-LiteLLM imports — the proxy fails at startup. Both pins are ours to carry; that is the cost of this
-component, and it is the reason the product does not translate dialects itself.
+The image is pinned to `litellm/litellm:v1.116.0` (by digest) on **Docker Hub**: `ghcr.io/berriai` refuses
+anonymous pulls, which would break a fresh deployment with an opaque `denied`. The pin is ours to carry;
+that is the cost of this component, and it is the reason the product does not translate dialects itself.
+
+The container runs as uid 65532, not root, so a config file you mount must be readable by that user. A
+`config.local.yaml` with mode 0600 is not.
 
 ## Fallback — local development only
 
