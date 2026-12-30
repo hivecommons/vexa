@@ -136,14 +136,25 @@ export async function PUT(request: NextRequest) {
     // Also update the gateway's webhook URL for this user
     const VEXA_API_URL = process.env.VEXA_API_URL;
     if (token) {
-      await fetch(`${VEXA_API_URL}/user/webhook`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "X-API-Key": token,
-        },
-        body: JSON.stringify({ webhook_url: body.endpoint_url || "" }),
-      }).catch(() => {});
+      try {
+        const gatewayRes = await fetch(`${VEXA_API_URL}/user/webhook`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "X-API-Key": token,
+          },
+          body: JSON.stringify({ webhook_url: body.endpoint_url || "" }),
+        });
+        if (!gatewayRes.ok) {
+          console.warn(
+            `[webhooks/config] gateway webhook sync rejected: status=${gatewayRes.status}`
+          );
+        }
+      } catch (error) {
+        console.warn(
+          `[webhooks/config] gateway webhook sync failed: ${(error as Error).message}`
+        );
+      }
     }
 
     return NextResponse.json({

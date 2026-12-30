@@ -243,7 +243,10 @@ export class VideoRecordingService {
           // Replace the original video-only file with the muxed one
           try {
             await fs.promises.unlink(this.filePath);
-          } catch {}
+          } catch (err: any) {
+            // The video-only original stays on disk; say so rather than leak it silently.
+            log(`[VideoRecording] Could not remove video-only file ${this.filePath} after mux: ${err.message}`);
+          }
           this.filePath = muxedPath;
           const stats = fs.statSync(muxedPath);
           log(`[VideoRecording] Muxed file ready: ${muxedPath} (${stats.size} bytes)`);

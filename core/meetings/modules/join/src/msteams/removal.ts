@@ -59,7 +59,9 @@ export function startTeamsRemovalMonitor(page: Page, onRemoval?: () => void | Pr
         } catch {}
 
         // Signal removal to caller
-        try { await onRemoval?.(); } catch {}
+        try { await onRemoval?.(); } catch (error: any) {
+          log(`Error in Teams removal handler; the bot was not shut down: ${error?.message ?? error}`);
+        }
       }
     } catch (error: any) {
       log(`Error during removal check: ${error.message}`);
