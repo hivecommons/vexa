@@ -14,9 +14,9 @@ def test_runbook_checks_a_route_that_fails_when_sign_in_is_down():
     assert "<gateway-url>/bots/status" in RUNBOOK.read_text()
 
 
-def test_runbook_sends_a_0_13_rollback_to_the_upgrade_guide():
+def test_runbook_sends_a_0_13_rollback_to_its_own_section():
     """`helm rollback` alone restores the 0.12 Secrets over a database that has a new password."""
-    link = "../docs/docs/upgrade-from-0-12.mdx#rollback"
-    assert link in RUNBOOK.read_text().split("## 1.")[0]
-    guide = RUNBOOK.parent / link.split("#")[0]
-    assert "\n## Rollback\n" in guide.read_text()
+    text = RUNBOOK.read_text()
+    assert "(#leaving-013-for-012x)" in text.split("## 1.")[0]
+    section = text.split("\n## Leaving 0.13 for 0.12.x\n")[1]
+    assert "do not use `helm rollback` alone" in section

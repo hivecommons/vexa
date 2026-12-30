@@ -7,4 +7,4 @@
   publish to the in-chart flows-api with its operator key, as under Compose.
 - **Rollback from 0.13 to 0.12 rolls the services before the gateway.** The Helm rollback steps hold
   the gateway until meeting-api, admin-api and agent-api are back, so callers get no `401` from a
-  0.12 gateway in front of a 0.13 service. See [Rollback](/upgrade-from-0-12#rollback).
+  0.12 gateway in front of a 0.13 service. See `runbooks/rollback.md`.

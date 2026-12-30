@@ -63,6 +63,6 @@ still sets `compat.*`.
 |---|---|
 | `VEXA_WS_SCOPE_MODE` (`compat.wsScopeMode`) | `/ws` takes any key holding `bot` or `tx`, as REST does; meeting ownership, workspace and share decide what it streams |
 | `VEXA_WEBHOOK_STORED_URL_POLICY` (`compat.webhookStoredUrlPolicy`) | every webhook delivery is held to the outbound-url.v1 guard: a URL that resolves into 100.64/10 or the documentation and benchmarking ranges is recorded `blocked`; save it again with a public address |
-| `VEXA_COLLECTOR_LEGACY_UNSIGNED_WINDOW_S` (`compat.legacyUnsignedWindowSeconds`) | a transcript entry is stored only when it is signed; upgrade from 0.12 with no meeting in flight ([Upgrade from 0.12](/upgrade-from-0-12)) |
+| `VEXA_COLLECTOR_LEGACY_UNSIGNED_WINDOW_S` (`compat.legacyUnsignedWindowSeconds`) | a transcript entry is stored only when it is signed; upgrade from 0.12 with no meeting in flight ([Upgrading from 0.12 to 1.0](/upgrade-to-1-0)) |
 
 Remove them from `.env`, `docker run -e` and your Helm values.

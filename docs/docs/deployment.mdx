@@ -299,13 +299,14 @@ procurement review can hold us to is self-hosted with no egress, not a certified
 ## One-time steps after upgrading
 
 Run these once on an existing install when you move to this release. They are safe to repeat.
-Coming from 0.12, start with [Upgrading from 0.12 to 0.13](/upgrade-from-0-12).
+They apply to installs built from this source tree. To move a 0.12 install to the current stable release, follow
+[Upgrading from 0.12 to 1.0](/upgrade-to-1-0) instead.
 
 **Upgrade every component to this release together.** Several connections between Vexa's own
 components now carry a signature or credential that an older peer does not send, and the newer side
 refuses what it does not find. None of these mixes works, so do not leave any component behind:
 
-| If this is older than v0.13.2 | Under a v0.13.2 | What happens |
+| If this is from an older version | Under this version | What happens |
 |---|---|---|
 | the bot image (`BROWSER_IMAGE`, `runtime.browserImage`) | meeting-api | its lifecycle callbacks and uploads are refused (401) and its transcript entries are dropped |
 | the runtime | meeting-api | its workload callbacks are unsigned and refused (401) |
@@ -325,8 +326,8 @@ recording uploads are refused (401) until it is sent again. The same happens whe
 changes (below). Upgrade when no bot is in a meeting, or send those bots again afterwards.
 
 **Upgrade the gateway together with identity, the MCP, agent-api and flows-api.** Identity (admin-api)
-now verifies an agent worker's token only for a caller that says it understands one. A gateway older
-than v0.13.2 does not say so, and a v0.13.2 identity refuses it every worker token: agent workers'
+now verifies an agent worker's token only for a caller that says it understands one. A gateway from an
+older version does not say so, and this version's identity refuses it every worker token: agent workers'
 tool calls fail with 401 until the gateway is upgraded too. Nothing is let through in that state; it
 just does not work. Upgrade the gateway, MCP, admin-api, agent-api and flows-api to the same release
 in one step (`make up`, `helm upgrade` and a new Lite image all do).
