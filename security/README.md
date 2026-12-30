@@ -7,7 +7,8 @@ without running anything.
   self-assessments (FINOS Incubation ML2 commitment).
 - [`known-advisories.md`](known-advisories.md) — every advisory the CVE scanners are told to accept,
   with the reason and the review date; [`.github/trivy-ignore-third-party.yaml`](../.github/trivy-ignore-third-party.yaml)
-  is the Trivy half of it, for third-party images only.
+  is the Trivy half of it for third-party images, and
+  [`.github/trivy-ignore-built.yaml`](../.github/trivy-ignore-built.yaml) for the images published here.
 
 Policy and reporting live in [SECURITY.md](../SECURITY.md); machine-readable metadata in
 [security-insights.yml](../security-insights.yml).

@@ -53,6 +53,40 @@ outside FINOS Categories A and B (LGPL is Category X there, and in ADR-0004 sinc
   `LicenseRef-scancode-public-domain AND Unlicense`, the first term read from the Unlicense's own
   public-domain dedication.
 
+## Published images (Trivy)
+
+The same workflow scans every image this repository publishes, weekly and on dispatch, and those are
+expected to scan clean: a finding is fixed by moving the package. The one exception is a prebuilt upstream
+binary with no fixed release to move to, whose vulnerable code is not reached. Allow file:
+[`.github/trivy-ignore-built.yaml`](../.github/trivy-ignore-built.yaml), each entry scoped to one file and one
+package version, with an expiry that turns the scan red again.
+
+| Advisory | Where | Severity | Why it is accepted | Expires |
+|---|---|---|---|---|
+| [CVE-2026-97044](https://pkg.go.dev/vuln/GO-2026-7051) | `golang.org/x/net` 0.63.0 in the `kubectl` 1.38.0 release binary (`vexa-runtime`, `usr/local/bin/kubectl`) | High | Fixed in `golang.org/x/net` 0.64.0. 1.38.0 is the newest kubectl release and none carries the fix (checked 2026-12-30). Not reachable in this binary, see below. | 2027-01-18 |
+
+The advisory is excessive CPU use when `golang.org/x/net/idna` converts a long, invalid Unicode hostname. In
+kubectl 1.38.0:
+
+- The only code that calls that package is `authorityAddr` in `golang.org/x/net/http2`, used only by
+  `roundTripViaPool`, which runs only when the program supplies its own HTTP/2 connection pool. Kubernetes'
+  client (`k8s.io/apimachinery/pkg/util/net`) does not, and no module in the build sets one.
+- Ordinary requests have their hostname converted by Go's own `net/http`. The same advisory covers that copy
+  and lists it as fixed in Go 1.27.5, the version the release binary is built with.
+- The hostname is not user input either: the runtime's Kubernetes backend and the chart's password hook call
+  the cluster's own API server, and meeting or user data never chooses the host.
+
+This was read from the source of the pinned modules and the symbols linked into the release binary, not from a
+run of `govulncheck`. OSV also lists [CVE-2026-97047](https://pkg.go.dev/vuln/GO-2026-7052) for
+`golang.org/x/net` 0.63.0. Trivy did not report it on this image on 2026-12-30, so it has no entry; it is in
+the HTTP/2 server's response writer, which is not linked into kubectl.
+
+**To clear it:** when a kubectl release ships `golang.org/x/net` 0.64.0 or later (`go version -m kubectl` lists
+it; 1.38.1 is scheduled for 2027-01-12), move `KUBECTL_VERSION` in
+[`core/runtime/Dockerfile`](../core/runtime/Dockerfile) and delete the entry. The first weekly scan after that
+date is 2027-01-18, when the entry has expired. If 1.38.1 does not carry the fix, repeat the check above
+before renewing.
+
 ## Third-party images (Trivy)
 
 [`.github/workflows/quorum-image-cve-scan.yml`](../.github/workflows/quorum-image-cve-scan.yml) scans
