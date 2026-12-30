@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import fakeredis.aioredis
 import pytest
@@ -29,6 +30,7 @@ from meeting_api.collector import create_app as create_collector_app
 from meeting_api.collector import ingest
 from meeting_api.collector.db_writer import db_writer_tick
 from meeting_api.collector.fakes import FakeRedisBus, InMemoryTranscriptStore
+from meeting_api.lifecycle import chat_router
 from meeting_api.lifecycle.chat_router import (
     CHAT_POSTS_PER_WINDOW, CHAT_WINDOW_SEC, MAX_CHAT_CHARS, ChatRateLimit,
 )
@@ -230,7 +232,12 @@ def test_post_chat_when_the_command_bus_is_down_is_503():
 # ── the per-meeting rate limit: CHAT_POSTS_PER_WINDOW posts per CHAT_WINDOW_SEC, then 429 ────────
 
 
-def test_post_chat_past_the_meetings_limit_is_429_with_retry_after_and_sends_nothing():
+def test_post_chat_past_the_meetings_limit_is_429_with_retry_after_and_sends_nothing(monkeypatch):
+    # All eleven posts must land in ONE fixed window, and the wall clock can turn the window
+    # between them, so the route's counter draws on a frozen clock (the `_Clock` the direct
+    # `ChatRateLimit` tests below use; the route builds its own counter, so its module's `time`
+    # is the seam to freeze).
+    monkeypatch.setattr(chat_router, "time", SimpleNamespace(time=_Clock(500.0)))
     client, repo, pub = _app()
     _seed(repo)
     other = _seed(repo, native="xyz-wxyz-xyz")
