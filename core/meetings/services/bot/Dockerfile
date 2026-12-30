@@ -124,7 +124,13 @@ RUN export DEBIAN_FRONTEND=noninteractive \
        ca-certificates \
        curl \
        unzip \
-    && curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" -o /tmp/awscliv2.zip \
+    && case "$(uname -m)" in \
+         x86_64)  aws_sum=63c906355a263ac275dad2bc812e2c22652822575b72ee521c3771a6b7c15765 ;; \
+         aarch64) aws_sum=469277ce294bcdce45e03f076c04e86ff68baf06c9df4c8240b4b37607b7154b ;; \
+         *) echo "no pinned awscli for $(uname -m)" >&2; exit 1 ;; \
+       esac \
+    && curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m)-2.44.10.zip" -o /tmp/awscliv2.zip \
+    && echo "${aws_sum}  /tmp/awscliv2.zip" | sha256sum -c - \
     && unzip -q /tmp/awscliv2.zip -d /tmp \
     && /tmp/aws/install \
     && rm -rf /tmp/aws /tmp/awscliv2.zip \
