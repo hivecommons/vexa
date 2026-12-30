@@ -54,7 +54,7 @@ test("the stack's infrastructure images are among the ones checked", () => {
 test("the pin pattern takes a tagged digest and refuses a tag alone or a digest alone", () => {
   assert.match(`postgres:17-alpine${DIGEST}`, PINNED);
   assert.match(`ghcr.io/speaches-ai/speaches:0.8.3-cpu${DIGEST}`, PINNED);
-  for (const ref of ["fedirz/faster-whisper-server:latest-cpu", "postgres:17-alpine", `searxng/searxng${DIGEST}`])
+  for (const ref of ["ghcr.io/hivecommons/vexa-transcription-cpu:main-6800ef1-quorum", "postgres:17-alpine", `searxng/searxng${DIGEST}`])
     assert.doesNotMatch(ref, PINNED, `${ref} passed as pinned`);
 });
 

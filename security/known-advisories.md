@@ -150,15 +150,6 @@ while building; this repository does not build or scan Lite's image.
 `v1.66.1-noble` has 22 findings, but moving changes the browser that joins meetings, so it has to be tested in real
 ones: [hive#28809](https://github.com/hivecommons/hive/issues/28809).
 
-### `fedirz/faster-whisper-server:latest-cpu`
-
-Lite's opt-in local transcription (`LOCAL_STT=1`). 96 findings, expires 2027-01-14.
-
-The project stopped publishing this image in October 2024, so no fix will come. The findings include packages that
-handle web requests (`h11`, `starlette`, `python-multipart`, `gradio`) and image files (`pillow`). Reachability is not
-assessed. Its successor, speaches, has 90 findings of its own. Replacing or dropping the sidecar is
-[hive#28808](https://github.com/hivecommons/hive/issues/28808).
-
 ### `litellm/litellm:v1.103.9`
 
 Compose's opt-in `llm-shim`. 42 findings, expires 2027-01-14. Reachability is not assessed. The port binds to loopback,
