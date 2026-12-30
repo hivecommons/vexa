@@ -188,9 +188,3 @@ it deletes them.
 
 Load balancer for the transcription stack. 13 findings, expires 2027-01-11. The current build leaves 9. These
 entries only hold the scan until that separate pull request merges, and it deletes them.
-
-### `python:3.10-slim`
-
-Base of the CPU transcription image. 16 findings, expires 2027-01-11. Python 3.10 is end of life and the tag is no
-longer rebuilt. Moving to `python:3.12-slim` leaves none. These entries only hold the scan until that separate pull
-request merges, and it deletes them.
