@@ -186,8 +186,12 @@ it deletes them.
 
 ### `nginx:alpine-slim`
 
-Load balancer for the transcription stack. 13 findings, expires 2027-01-11. The current build leaves 9. These
-entries only hold the scan until that separate pull request merges, and it deletes them.
+Load balancer for the transcription stack, nginx 1.31.11. 9 BusyBox findings, expires 2027-01-18; the pin is the tag's
+current build.
+
+CVE-2026-124747 is `wget` resuming an FTP download and CVE-2026-140044 is the built-in web server; Vexa runs neither.
+CVE-2026-38754 is the shell splitting a crafted string. The shell runs only the image's start scripts; whether outside
+input can reach them was not assessed. Clears when Docker rebuilds the tag on a newer Alpine 3.24.
 
 ### `python:3.10-slim`
 
