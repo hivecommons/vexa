@@ -1,0 +1,14 @@
+# Trivy allow list for the images this repository PUBLISHES (.github/workflows/quorum-image-cve-scan.yml,
+# job scan-built). Those images are expected to scan clean: fix a finding here by moving the package,
+# not by adding an entry. An entry is only for a prebuilt upstream binary with no fixed release to move
+# to, whose vulnerable code this project does not reach. Each one names the file and the package version
+# it was found in, so it covers nothing else, and expires: on that date the finding fails the scan again
+# and is re-read. security/known-advisories.md carries the reasoning.
+vulnerabilities:
+  - id: CVE-2026-97044
+    paths:
+      - "usr/local/bin/kubectl"
+    purls:
+      - "pkg:golang/golang.org/x/net@v0.63.0"
+    statement: "vexa-runtime: golang.org/x/net/idna inside the kubectl 1.38.0 release binary, the newest release. Not reachable there: its only caller is the http2 custom connection pool path, which kubectl does not use. Remove this entry and move the pin when a kubectl release ships golang.org/x/net 0.64.0 or later (1.38.1 is scheduled for 2027-01-12)."
+    expired_at: 2027-01-18
