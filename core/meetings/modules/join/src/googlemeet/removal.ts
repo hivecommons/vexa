@@ -62,7 +62,9 @@ export function startGoogleRemovalMonitor(page: Page, onRemoval?: () => void | P
         } catch {}
         
         // Signal removal to caller
-        try { await onRemoval?.(); } catch {}
+        try { await onRemoval?.(); } catch (error: any) {
+          log(`Error in Google Meet removal handler; the bot was not shut down: ${error?.message ?? error}`);
+        }
       }
     } catch (error: any) {
       log(`Error during Google Meet removal check: ${error.message}`);
