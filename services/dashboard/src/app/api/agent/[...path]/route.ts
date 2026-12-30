@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { getAuthCookieName } from "@/lib/auth-cookies";
+import { getAuthenticatedUser } from "@/lib/auth-utils";
 
 const AGENT_API_URL = process.env.AGENT_API_URL || "http://localhost:8100";
 // Service-to-service token — must match BOT_API_TOKEN in the agent-api container
@@ -11,9 +12,11 @@ async function getUserToken(): Promise<string> {
   return cookieStore.get(getAuthCookieName())?.value || "";
 }
 
-// The proxy attaches the service token, so only a signed-in user may reach it.
+// The proxy attaches the service token, so only a signed-in user may reach it. The cookie's
+// token is resolved against the gateway's /auth/me (getAuthenticatedUser) — the same check the
+// other dashboard proxies rely on — so a cookie holding no valid session is refused too.
 async function unauthorized(): Promise<Response | null> {
-  if (await getUserToken()) return null;
+  if (await getAuthenticatedUser()) return null;
   return Response.json({ error: "Not authenticated" }, { status: 401 });
 }
 
