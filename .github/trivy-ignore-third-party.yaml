@@ -1766,22 +1766,6 @@ vulnerabilities:
     expired_at: 2027-01-25
 
   # ---- nginx:alpine-slim ----
-  - id: CVE-2026-107494
-    paths:
-      - "nginx:*"
-    purls:
-      - "pkg:apk/alpine/libcrypto3@3.5.9-r1"
-      - "pkg:apk/alpine/libssl3@3.5.9-r1"
-    statement: "Fixed or replaced by moving to the current digest (nginx 1.31.11). Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-124709
-    paths:
-      - "nginx:*"
-    purls:
-      - "pkg:apk/alpine/libcrypto3@3.5.9-r1"
-      - "pkg:apk/alpine/libssl3@3.5.9-r1"
-    statement: "Fixed or replaced by moving to the current digest (nginx 1.31.11). Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
   - id: CVE-2026-124747
     paths:
       - "nginx:*"
@@ -1789,8 +1773,8 @@ vulnerabilities:
       - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
       - "pkg:apk/alpine/busybox@1.37.0-r31"
       - "pkg:apk/alpine/ssl_client@1.37.0-r31"
-    statement: "Fixed or replaced by moving to the current digest (nginx 1.31.11). Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+    statement: "BusyBox wget, resuming an FTP download; Vexa does not run wget in this image. The pin is the tag's current build; clears when Docker rebuilds it on a newer Alpine 3.24."
+    expired_at: 2027-01-18
   - id: CVE-2026-140044
     paths:
       - "nginx:*"
@@ -1798,8 +1782,8 @@ vulnerabilities:
       - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
       - "pkg:apk/alpine/busybox@1.37.0-r31"
       - "pkg:apk/alpine/ssl_client@1.37.0-r31"
-    statement: "Fixed or replaced by moving to the current digest (nginx 1.31.11). Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+    statement: "BusyBox's HTTP server, which nothing starts. The pin is the tag's current build; clears when Docker rebuilds it on a newer Alpine 3.24."
+    expired_at: 2027-01-18
   - id: CVE-2026-38754
     paths:
       - "nginx:*"
@@ -1807,8 +1791,8 @@ vulnerabilities:
       - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
       - "pkg:apk/alpine/busybox@1.37.0-r31"
       - "pkg:apk/alpine/ssl_client@1.37.0-r31"
-    statement: "Fixed or replaced by moving to the current digest (nginx 1.31.11). Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+    statement: "BusyBox's shell, splitting a crafted string into fields; whether input from outside can reach a script here was not assessed. The pin is the tag's current build; clears when Docker rebuilds it on a newer Alpine 3.24."
+    expired_at: 2027-01-18
 
   # ---- python:3.10-slim ----
   - id: CVE-2026-107494
