@@ -219,3 +219,22 @@ def test_no_response_ever_names_a_deleted_connection():
     aggregate = aggregate_stamps(stamps)
     assert [s["calendar_id"] for s in aggregate["calendars"]] == ["work"]
     assert "dead" not in str(aggregate)
+
+
+def test_store_stamp_logs_a_failed_write_without_raising(capsys):
+    """A lost status write is best-effort, but it leaves a bounded warning line."""
+    import asyncio
+    import json
+
+    from meeting_api.calendar_sync import store_stamp
+
+    class _BrokenRedis:
+        async def set(self, key, value):
+            raise ConnectionError("redis down")
+
+    asyncio.run(store_stamp(_BrokenRedis(), 7, {"last_sync": "x"}, "cal-1"))
+
+    line = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert line["event"] == "calendar_stamp_store_failed"
+    assert line["level"] == "warning"
+    assert line["fields"] == {"calendar_id": "cal-1", "error_type": "ConnectionError"}

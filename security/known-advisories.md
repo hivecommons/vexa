@@ -186,17 +186,20 @@ scan until that separate pull request merges, and it deletes them.
 
 ### `edoburu/pgbouncer:latest`
 
-Helm's optional connection pooler. 92 findings, expires 2027-01-11. The current build leaves 13, and carries
-PgBouncer 1.26.2, a security release. These entries only hold the scan until that separate pull request merges, and
-it deletes them.
+Helm's optional connection pooler, PgBouncer 1.26.2. 13 findings, expires 2027-01-25; the pin is the tag's current build.
+
+- **BusyBox (9: CVE-2026-124747, CVE-2026-140044, CVE-2026-38754).** `wget` resuming an FTP download, the built-in web server,
+  and the shell splitting a crafted string. Vexa runs neither `wget` nor the web server here. Whether outside input can reach
+  the shell was not assessed; it runs the image's start script, on values from the chart.
+- **OpenSSL (4: CVE-2026-107494, CVE-2026-124709).** Both are in QUIC, which the chart does not configure.
+
+Clears when the image is rebuilt on a newer Alpine 3.24.
 
 ### `nginx:alpine-slim`
 
-Load balancer for the transcription stack. 13 findings, expires 2027-01-11. The current build leaves 9. These
-entries only hold the scan until that separate pull request merges, and it deletes them.
+Load balancer for the transcription stack, nginx 1.31.11. 9 BusyBox findings, expires 2027-01-18; the pin is the tag's
+current build.
 
-### `python:3.10-slim`
-
-Base of the CPU transcription image. 16 findings, expires 2027-01-11. Python 3.10 is end of life and the tag is no
-longer rebuilt. Moving to `python:3.12-slim` leaves none. These entries only hold the scan until that separate pull
-request merges, and it deletes them.
+CVE-2026-124747 is `wget` resuming an FTP download and CVE-2026-140044 is the built-in web server; Vexa runs neither.
+CVE-2026-38754 is the shell splitting a crafted string. The shell runs only the image's start scripts; whether outside
+input can reach them was not assessed. Clears when Docker rebuilds the tag on a newer Alpine 3.24.

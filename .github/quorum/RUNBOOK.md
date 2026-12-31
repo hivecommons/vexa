@@ -111,7 +111,7 @@ the deployment pinned before.
    paths) are what reach the pin-bump history before it; without them the log stops at the
    move commit itself.
 2. **Check for a schema or chart step.** If the bad bump crossed a chart minor version or ran an
-   admin-api migration, follow the Rollback section of `docs/docs/upgrade-from-0-12.mdx` and of
+   admin-api migration, follow "Leaving 0.13 for 0.12.x" in `runbooks/rollback.md` and
    the matching `core/identity/services/admin-api/src/admin_api/schema/MIGRATION-*.md` first. A
    plain image revert does not undo a schema change.
 3. **Revert the pin bump** in the deploying repository (a revert PR restores `quorum.vexaCommit`

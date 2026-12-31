@@ -2,4 +2,4 @@
   chunk or signal tape whose MeetingToken is bound to another session or to none, as the lifecycle
   callback already did; a token is minted for one session only. The lifecycle callback and the
   runtime's callback refuse every caller when meeting-api was started without the key that checks
-  them. Upgrade bots and meeting-api together (v0.13.2 or later on both).
+  them. Upgrade bots and meeting-api together, to the same version.

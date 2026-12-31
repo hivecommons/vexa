@@ -99,6 +99,7 @@ describe("the status card", () => {
     attention.workspaces.alpha = { needs: [], working: [], rooms_active: 0, live_call: null, last: "Sam changed Plan" };
     render(<StatusCard w={tile()} drag={drag} />);
     await screen.findByText("Nothing needs you");
+    expect(screen.queryByText(/Sam changed Plan/)).toBeNull();
   });
 
   it("a click aims the home composer and opens the workspace page on the right", async () => {
