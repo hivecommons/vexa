@@ -16,7 +16,8 @@ check() { if ! "$@"; then echo "FAIL: $*"; fails=$((fails + 1)); fi; }
 mkdir -p "$TMP/bin"
 cat > "$TMP/bin/docker" <<'STUB'
 #!/usr/bin/env bash
-grep -qxF "${@: -1}" "$PUBLISHED"
+if [ -n "${REGISTRY_DOWN:-}" ]; then echo "ERROR: unauthorized: authentication required" >&2; exit 1; fi
+grep -qxF "${@: -1}" "$PUBLISHED" || { echo "ERROR: ${@: -1}: not found" >&2; exit 1; }
 STUB
 cat > "$TMP/bin/gh" <<'STUB'
 #!/usr/bin/env bash
@@ -112,6 +113,14 @@ plan latest SOURCE=release REF_INPUT=latest LATEST_TAG=v1.2.3
 check eq "$(out latest tag)" v1.2.3
 plan all SOURCE=release REF_INPUT=v1.2.3 IMAGE_SET=all
 check eq "$(jq -r '[.[].image.set] | unique | join(",")' <<<"$(out all matrix)")" "bot,control"
+: > "$PUBLISHED"
+
+# A registry error is not "absent": the plan stops instead of picking -quorum.1 again.
+echo "$IMAGE_NS/vexa-bot:v1.2.3-quorum.1" > "$PUBLISHED"
+plan down SOURCE=release REF_INPUT=v1.2.3 REGISTRY_DOWN=1
+check eq "$rc" 1
+check test ! -s "$TMP/out.down"
+check grep -q 'cannot tell whether' "$TMP/log.down"
 : > "$PUBLISHED"
 
 # Rejected inputs fail without writing outputs.
