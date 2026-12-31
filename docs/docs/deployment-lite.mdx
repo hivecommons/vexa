@@ -77,6 +77,10 @@ The sidecar runs Vexa's own CPU transcription service, `ghcr.io/hivecommons/vexa
 (built from `core/meetings/services/transcription`), pinned by tag and digest in `deploy/lite/Makefile`
 (`WHISPER_IMAGE`). `WHISPER_MODEL` picks the model: `small` is baked into the image and needs no
 download; any other faster-whisper size or Hugging Face repo id is fetched on first start.
+On CPU the service runs at most two transcriptions at once and answers `503` with `Retry-After`
+beyond that instead of queueing; the bot backs off and retries. With more than one meeting at a
+time, short transcript stalls are this cap working, not an outage. The cap is the service's
+`MAX_ACTIVE_REQUESTS` setting, which `make up` leaves at its CPU default of 2.
 
 Without a transcription backend, bots join and capture but produce no text — a default
 `POST /bots` answers `503` unless the spawn opts out
