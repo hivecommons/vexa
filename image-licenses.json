@@ -66,7 +66,7 @@
       "name": "python",
       "license": "PSF-2.0",
       "disposition": "base-image",
-      "note": "Docker's official Python image, the base of every Python service image (python:3.12-slim) and of the CPU transcription image (python:3.10-slim). Python is PSF-2.0, Category A. Debian's packages in the slim base are aggregated, not linked by Vexa, and are inventoried by the image scan rather than licence-gated, as for the other base images."
+      "note": "Docker's official Python image, the base of every Python service image and of the CPU transcription image (python:3.12-slim). Python is PSF-2.0, Category A. Debian's packages in the slim base are aggregated, not linked by Vexa, and are inventoried by the image scan rather than licence-gated, as for the other base images."
     },
     {
       "name": "node",
@@ -78,7 +78,7 @@
       "name": "nvidia/cuda",
       "license": "LicenseRef-NVIDIA-CUDA-EULA (proprietary)",
       "disposition": "base-image",
-      "reason": "Base of the GPU transcription image (core/meetings/services/transcription/Dockerfile). Vexa publishes no transcription image (NOTICE): the operator builds it, pulling this base from NVIDIA's registry under NVIDIA's CUDA licence, so the base is never redistributed inside a vexaai/* artifact. The CPU build (python:3.10-slim) needs no NVIDIA component. How the transcription build is licensed as a whole is the open founder decision S72."
+      "reason": "Base of the GPU transcription image (core/meetings/services/transcription/Dockerfile). Vexa publishes no transcription image (NOTICE): the operator builds it, pulling this base from NVIDIA's registry under NVIDIA's CUDA licence, so the base is never redistributed inside a vexaai/* artifact. The CPU build (python:3.12-slim) needs no NVIDIA component. How the transcription build is licensed as a whole is the open founder decision S72."
     },
     {
       "name": "nginx",
