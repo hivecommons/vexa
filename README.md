@@ -432,11 +432,15 @@ Two APIs behind the gateway, authenticated with `X-API-Key`. Base URL: `http://l
 at `/mcp` for agent clients ([docs](https://docs.vexa.ai/vexa-mcp)). Full reference:
 **[docs.vexa.ai](https://docs.vexa.ai)**.
 
-> **v0.12 note:** live bot-control — `PUT /bots/{…}/config` (change language/task mid-call) and
-> `POST /bots/{…}/speak` (TTS into the call) — plus WebSocket streaming are not yet wired in the
-> open-core stack and return `404` today. So do `POST /agent/meeting/{start,process}`, the removed
-> in-product meeting copilot. Send-a-bot, stop, status, transcripts, recordings, the live transcript
-> feed, agent chat, routines, and events are live.
+> **v0.12 note:** live bot-control is wired: `PUT /bots/{…}/config` (change the transcription
+> language mid-call — `202` once the bot received it) and `POST`/`DELETE /bots/{…}/speak` (TTS into
+> the call; the bot must be sent with `voice_agent_enabled: true`, which needs `TTS_SERVICE_URL` on
+> the deployment — the stock compose and chart do not set it), and the gateway serves the
+> multiplexed WebSocket at `/ws` (live transcript, meeting status and chat streams; polling
+> `GET /transcripts/…` still works). The [Meetings API reference](https://docs.vexa.ai/api/meetings)
+> is the single source for what is served. Still `404`: `POST /agent/meeting/{start,process}`, the
+> removed in-product meeting copilot. Send-a-bot, stop, status, transcripts, recordings, the live
+> transcript feed, agent chat, routines, and events are live.
 
 ---
 
@@ -459,9 +463,9 @@ Honest state of the **0.12** line (mirrors the [status page](https://docs.vexa.a
 | Calendar sync (ICS) · planned meetings · scheduled auto-join | ✅ Production |
 | Shared workspaces & shared meetings (invites, real-time feed) | ✅ Built & proven live |
 | Agent chat during a live meeting (live transcript + workspace in context) | ✅ Built & proven live |
-| WebSocket transcript multiplex | 🔵 Planned (poll today) |
+| WebSocket transcript multiplex | ✅ Served — `/ws` streams the live transcript, meeting status and chat ([how-to](https://docs.vexa.ai/how-to/stream-transcript)); polling still works |
 | At-rest encryption (workspace · transcript · tokens) | 🔵 Planned |
-| Mid-call bot config / speak | 🔵 Returns 404 in open-core |
+| Mid-call bot config / speak | ✅ Served — `PUT …/config` answers `202`; `POST`/`DELETE …/speak` needs `voice_agent_enabled` on the spawn and `TTS_SERVICE_URL` on the deployment ([Meetings API](https://docs.vexa.ai/api/meetings)) |
 
 ✅ Production · 🟡 In progress · 🔵 Planned
 
