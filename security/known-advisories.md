@@ -171,9 +171,14 @@ scan until that separate pull request merges, and it deletes them.
 
 ### `edoburu/pgbouncer:latest`
 
-Helm's optional connection pooler. 92 findings, expires 2027-01-11. The current build leaves 13, and carries
-PgBouncer 1.26.2, a security release. These entries only hold the scan until that separate pull request merges, and
-it deletes them.
+Helm's optional connection pooler, PgBouncer 1.26.2. 13 findings, expires 2027-01-25; the pin is the tag's current build.
+
+- **BusyBox (9: CVE-2026-124747, CVE-2026-140044, CVE-2026-38754).** `wget` resuming an FTP download, the built-in web server,
+  and the shell splitting a crafted string. Vexa runs neither `wget` nor the web server here. Whether outside input can reach
+  the shell was not assessed; it runs the image's start script, on values from the chart.
+- **OpenSSL (4: CVE-2026-107494, CVE-2026-124709).** Both are in QUIC, which the chart does not configure.
+
+Clears when the image is rebuilt on a newer Alpine 3.24.
 
 ### `nginx:alpine-slim`
 
