@@ -1,0 +1,1 @@
+- **Security: dropped the 78 image-scan exceptions and the advisory section for the removed `fedirz/faster-whisper-server` image (#144).** Lite's local transcription moved to Vexa's own CPU image in #142, so nothing uses the old image. No runtime change.
