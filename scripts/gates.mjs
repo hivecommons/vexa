@@ -25,7 +25,7 @@ import { checkHostDemands, LEDGER_PATH as HOST_DEMANDS_LEDGER, TABLE_DOC as HOST
 import { checkPythonLicenses, INDEX_FILE as PY_LICENSE_INDEX } from "./check-python-licenses.mjs";
 import { collectPinnedImages, trackedFiles, isDockerfile } from "./pinned-images.mjs";
 import { npmLockInventory } from "./npm-locks.mjs";
-import { checkVersions } from "../release/version.mjs";
+import { checkVersions, checkGuideRelease } from "../release/version.mjs";
 import { MINT_VERSION, judgeMintOutput } from "./check-docs-links.mjs";
 import { checkCalmControls, runCalmCli, CALM_CLI_VERSION } from "./check-calm.mjs";
 
@@ -168,7 +168,17 @@ function gateDocsVersion() {
     ...bad.map((b) => `   ${b.file}: ${b.found} (package.json says ${b.want})`),
     "   Run `node release/version.mjs set <version>` to write one version everywhere.",
   ]);
+  // The 0.12 → 1.0 upgrade guide pins upstream's release, not this tree's version; it must agree
+  // with its own RELEASE pin (release/version.mjs).
+  const stranded = checkGuideRelease(ROOT);
+  if (stranded.length) return fail([
+    "gate:docs-version — the upgrade guide names a release its RELEASE pin does not:",
+    ...stranded.map((b) => `   ${b.file}: ${b.found} (the guide pins ${b.want})`),
+    "   Set every literal of that release in the page to the pinned tag, or move the pin —",
+    "   a bump that leaves a sentence or link behind sends operators to a tag that may not exist.",
+  ]);
   console.log(`  ✓ gate:docs-version — docs reflect v${docsV}; package.json, Chart.yaml, .env.example and the docs agree`);
+  console.log(`  ✓ gate:docs-version — docs/docs/upgrade-to-1-0.mdx agrees with its own RELEASE pin`);
   return true;
 }
 
