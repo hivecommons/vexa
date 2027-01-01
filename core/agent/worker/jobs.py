@@ -365,11 +365,20 @@ class JobRunner:
                     self._waiting.pop(key, None)
                 if nxt is not None:
                     self._running[key] = nxt
+                # THE END LINE IS PART OF THE HANDOVER, NOT SOMETHING SAID AFTER IT. Emitted inside
+                # the same lock section — exactly as `spawn` emits `job-queued` and `job-collapsed`
+                # under it — because the line's order is the contract: a job's "done" arrives in the
+                # order the presses did. With the page already handed over above, emitting outside
+                # the lock leaves a window where the queue was empty, the successor has not been
+                # pressed yet, and this thread is preempted between releasing the lock and speaking:
+                # the NEXT press then finds the page free, starts, and can post its own "done" line
+                # first. A loaded runner walks into that window; a press order the person read is
+                # then reported back swapped (`tests/test_jobs.py`, the ten-act acceptance).
+                self._emit(self._own(
+                    {"type": "job-done" if ok else "job-failed", "job_id": job_id,
+                     "kind": kind, "target": target, "ok": ok,
+                     "line": done_line(kind, target) if ok else failed_line(kind, target, why)}))
             self._forget(job_id)
-            self._emit(self._own(
-                {"type": "job-done" if ok else "job-failed", "job_id": job_id,
-                 "kind": kind, "target": target, "ok": ok,
-                 "line": done_line(kind, target) if ok else failed_line(kind, target, why)}))
             # …and only then does the queued one announce itself: its line arrives after the line of
             # the job it was waiting for, which is the order the person pressed and read them in.
             if nxt is not None:
