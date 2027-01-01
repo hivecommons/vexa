@@ -102,7 +102,7 @@ Before renewing an entry, check whether a newer build exists.
 Counts below are from the [scan of 2026-12-30 with an empty allow list](https://github.com/hivecommons/vexa/actions/runs/52806180518). "Not assessed" means nobody has
 checked whether Vexa can reach the vulnerable code; read it as "assume it can".
 
-`python:3.12-slim`, `valkey/valkey`, `searxng/searxng` and `litellm/litellm` v1.116.0 have no findings and no entries.
+`python:3.12-slim`, `valkey/valkey` and `searxng/searxng` have no findings and no entries.
 
 ### `postgres:17-alpine`
 
@@ -150,15 +150,6 @@ while building; this repository does not build or scan Lite's image.
 `v1.66.1-noble` has 22 findings, but moving changes the browser that joins meetings, so it has to be tested in real
 ones: [hive#28809](https://github.com/hivecommons/hive/issues/28809).
 
-### `fedirz/faster-whisper-server:latest-cpu`
-
-Lite's opt-in local transcription (`LOCAL_STT=1`). 96 findings, expires 2027-01-14.
-
-The project stopped publishing this image in October 2024, so no fix will come. The findings include packages that
-handle web requests (`h11`, `starlette`, `python-multipart`, `gradio`) and image files (`pillow`). Reachability is not
-assessed. Its successor, speaches, has 90 findings of its own. Replacing or dropping the sidecar is
-[hive#28808](https://github.com/hivecommons/hive/issues/28808).
-
 ### `livekit/livekit-server:v1.14.1`
 
 Media server for calls, off by default. 12 findings, expires 2027-01-25.
@@ -171,10 +162,16 @@ Media server for calls, off by default. 12 findings, expires 2027-01-25.
   string. Vexa runs `wget` here only for a loopback health check, without resume. Whether outside input can reach a shell
   script was not assessed. Clears with the next LiveKit release.
 
-### `versity/versitygw:v1.11.0`
+### `versity/versitygw:v1.12.0`
 
-Object storage for Compose and Lite. 19 findings, expires 2027-01-11. v1.12.0 leaves 9. These entries only hold the
-scan until that separate pull request merges, and it deletes them.
+Object storage for Compose and Lite. 9 findings, expires 2027-01-18.
+
+- **Go code in the binary (6).** Treat as reachable: `govulncheck` 1.11.0 finds the vulnerable functions linked into
+  the binary. They are the standard library's HTTP client, multipart and JSON code (Go 1.27.4) and
+  `golang.org/x/net` 0.63.0. v1.12.0 is the newest release and none carries the fixes, which are in Go 1.27.5 and
+  `golang.org/x/net` 0.64.0.
+- **BusyBox (3, CVE-2026-124747).** `wget` resuming an FTP download. Vexa runs `wget` here only for a loopback health check,
+  without resume. Clears with the next versitygw release.
 
 ### `edoburu/pgbouncer:latest`
 
