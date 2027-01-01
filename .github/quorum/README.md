@@ -66,7 +66,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `quorum/test-secret-scan.sh` | Test for `secret-scan.sh` with the repository's `.gitleaks.toml` (planted key, ranges, fail-closed checks); run by `quorum-secret-scan.yml` before each scan |
 | `quorum/keep-our-workflows.sh` | Resets `.github/workflows/` to our main during a sync merge |
 | `quorum/disable-upstream-workflows.sh` | Safety net: disables every registered workflow whose file is not `quorum-*` or `ci-rerun-request.yml` |
-| `quorum/RUNBOOK.md` | What to do when the sync conflicts or fails, an image build fails, or a deployed image must be backed out |
+| `quorum/RUNBOOK.md` | What to do when the sync conflicts or fails, an image build or a secret scan fails, or a deployed image must be backed out |
 
 Besides the suites named in its row above, `quorum-ci.yml`'s required `bot build and test` job
 also runs the pytest suites of the other fork-patched Python packages (`core/runtime`,

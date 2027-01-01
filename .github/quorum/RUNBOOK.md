@@ -1,8 +1,8 @@
-# Runbook: fork sync, image builds and backing out a bad image
+# Runbook: fork sync, image builds, secret scans and backing out a bad image
 
-Use this when the hivecommons fork stops tracking upstream, a `quorum-images` build fails, or an
-image built here misbehaves on a deployment. How the tooling works is in [README.md](README.md);
-this page is what to do when it goes wrong.
+Use this when the hivecommons fork stops tracking upstream, a `quorum-images` build or a
+`secret-scan` run fails, or an image built here misbehaves on a deployment. How the tooling works
+is in [README.md](README.md); this page is what to do when it goes wrong.
 
 Nothing here upgrades or rolls back a cluster by itself. Deployments pin an exact tag and digest
 in their own repository (for hive-oke: `deploy/base/values.yaml`, `deploy/base/transcription.yaml`
@@ -62,6 +62,20 @@ gh pr list  --repo hivecommons/vexa --state open --search '"Upstream sync confli
 | "Run ci, osv-scan and secret-scan on the merged main" fails | The merge is already on `main`, but a dispatch was refused. Dispatching the sync again does not retry it when the result is `up-to-date` | Dispatch all three by hand. Immediately after the sync, fetch `main` and use its merge commit for the secret-scan range: `git fetch origin main && merge="$(git rev-parse origin/main)" && gh workflow run quorum-ci.yml --repo hivecommons/vexa --ref main && gh workflow run quorum-osv-scan.yml --repo hivecommons/vexa --ref main && gh workflow run quorum-secret-scan.yml --repo hivecommons/vexa --ref main -f log_opts="${merge}^1..${merge}"`. If `main` moved before recovery, use the sync run's merge SHA instead of `origin/main`. |
 | `could not disable workflow` (warning) | An upstream workflow got registered and could not be disabled | Disable it by hand: `gh workflow disable <id> --repo hivecommons/vexa`. |
 | "Build images for a new upstream release" fails | `gh api .../releases/latest` failed, or the dispatch was refused | Usually transient. Dispatch the sync again; it re-checks whether the release image exists. |
+
+## `secret-scan` run failed (red)
+
+A red `secret-scan` run on a push, sync merge or weekly scan means a credential may already be on
+`main` and, on this public repository, already exposed. Treat a finding as real until shown
+otherwise. Findings are redacted in the log: it names the commit, file, line and rule, not the
+value.
+
+| Failing step / message | Cause | What to do |
+| --- | --- | --- |
+| "Run gitleaks" fails with `leaks found: N` and `gitleaks exited 1: see the findings above` | gitleaks matched a possible credential in the scanned commits | Open the file at that commit and decide. **A real credential:** rotate or revoke it at its issuer first (removing it from git does not un-leak it), then report it privately as [SECURITY.md](../../SECURITY.md) says, then remove it from the code. Never add it to `.gitleaksignore` or `.gitleaks.toml`. **A false positive:** add a narrow rule to `.gitleaks.toml`, or its fingerprint (as the log prints it) to `.gitleaksignore` with a comment line saying why it is not a secret, in a reviewed pull request. |
+| "Test the scan (planted key, ranges, fail-closed checks)" fails | `.gitleaks.toml` or `secret-scan.sh` no longer catches the planted key or a range case | The gate itself is broken; no scan ran. Fix the config or script before anything else merges. |
+| `cannot fetch the pre-push tip` / `push created the branch` | A force push or branch creation left no earlier tip to scan from | Dispatch the scan over the range by hand: `gh workflow run quorum-secret-scan.yml --repo hivecommons/vexa --ref main -f log_opts="<old>..<new>"`. |
+| `gitleaks reported an error`, `did not report a commit count`, `scanned 0 commits`, `git log ... failed` or `selects no commits` | The scan could not be trusted, so it failed closed | Read the log above the error. Re-run the failed jobs if it was transient; otherwise fix the cause. Do not treat the run as clean. |
 
 ## `quorum-images` build failed
 
