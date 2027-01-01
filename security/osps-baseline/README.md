@@ -21,13 +21,23 @@ does not describe this fork: until `quorum-secret-scan.yml` landed, no CI job he
 for credentials, and a full-history gitleaks run found credential-shaped values in files that only
 history still holds (hivecommons/quorum#560). The fork's control is now the
 [`secret-scan` workflow](../../.github/workflows/quorum-secret-scan.yml), gitleaks over every pull
-request, push to `main` and upstream-sync merge, tuned by [`.gitleaks.toml`](../../.gitleaks.toml). It scans new commits
-only; the history findings still need triage and rotation. Re-record BR-07.01 when the scanner is
-next run.
+request, push to `main` and upstream-sync merge, tuned by [`.gitleaks.toml`](../../.gitleaks.toml).
+It scans new commits only; the history findings still need triage and rotation. The CI workflow
+detects a secret after it reaches the remote, so it is not equivalent to a control that prevents
+the push before the secret is stored remotely.
+
+When re-recording BR-07.01, run the scanner's [Local
+Usage](https://github.com/ossf/pvtr-github-repo-scanner#local-usage) flow with the repository in
+`config.yml` set to `hivecommons/vexa` (not `Vexa-ai/vexa-core`) and catalog
+`osps-baseline-2026-02`. Save the dated assessment as
+`security/osps-baseline/<YYYY-MM-DD>-assessment.yaml`, add the dated result to the table above,
+and update this BR-07.01 paragraph from the new finding. Strip the raw `payload` section before
+commit as described below. Do not copy the upstream result or mark this control passed unless the
+new fork assessment records that behavior and the repository evidence supports it.
 
 Result files are sanitized before commit: the scanner's raw `payload` section (scraped repository
 data, which embeds the API token used for the scan) is stripped; the `evaluation-suites` assessment
 results are kept verbatim.
 
-Reproduce: see [Local Usage](https://github.com/ossf/pvtr-github-repo-scanner#local-usage) — point
+The 2026-07-02 assessment can be reproduced with the linked Local Usage flow by pointing
 `config.yml` at `Vexa-ai/vexa-core` with catalog `osps-baseline-2026-02`.

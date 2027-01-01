@@ -3,5 +3,6 @@
 # Read by .github/workflows/quorum-secret-scan.yml. A real credential never goes here: rotate it
 # and report it through SECURITY.md. Prefer a narrow rule in .gitleaks.toml for a whole class.
 # A pull request's secret-scan run reads this file and .gitleaks.toml from the pull request
-# itself, so an entry added there passes its own check. The authoritative gate is the push, sync
-# and weekly runs on main: review every change to these files as a change to the gate.
+# itself, so an entry added there passes its own check. Runs on main read the files committed
+# there; they do not independently catch a weakened gate merged with a secret. Review every change
+# to these files as a change to the gate.
