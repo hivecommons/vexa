@@ -1,4 +1,4 @@
-// The meeting bot image installs exactly the packages pnpm-lock.yaml names: `pnpm install
+// The meeting bot image and the vexa-lite image install exactly the packages pnpm-lock.yaml names: `pnpm install
 // --frozen-lockfile`, never a resolve at build time. The bot carries native modules (the LiveKit
 // FFI bindings among them), so what the image runs is what the lockfile pins.
 // Run: node --test scripts/image-lockfile.test.mjs
@@ -14,7 +14,7 @@ guardTree();
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-const FROZEN = ["core/meetings/services/bot/Dockerfile"];
+const FROZEN = ["core/meetings/services/bot/Dockerfile", "deploy/lite/Dockerfile.lite"];
 
 for (const rel of FROZEN) {
   test(`${rel} installs from the lockfile as it is`, () => {

@@ -34,8 +34,11 @@ WORKDIR /build
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json tsconfig.base.json turbo.json ./
 COPY core ./core
 COPY scripts ./scripts
+# Install from pnpm-lock.yaml as it is (--frozen-lockfile), as the bot image does: the lite image runs
+# exactly the versions the lockfile pins, and a stale lockfile fails the build
+# (scripts/image-lockfile.test.mjs).
 RUN --mount=type=cache,id=pnpm-store-lite,target=/pnpm/store \
-    pnpm install --frozen-lockfile=false
+    pnpm install --frozen-lockfile
 # Build the page-side capture bricks first (browser bundles, not bot deps), then @vexa/bot + deps.
 RUN pnpm --filter "@vexa/capture-codec" --filter "@vexa/gmeet-capture" --filter "@vexa/mixed-capture-core" --filter "@vexa/record-chunker" --filter "@vexa/jitsi-capture" --filter "@vexa/teams-capture" --filter "@vexa/zoom-capture" run build
 RUN pnpm --filter "@vexa/bot..." run build
