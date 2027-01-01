@@ -3,6 +3,9 @@
 # construction. Every entry says why. Prefer a narrow entry here (a path or a placeholder
 # pattern) over a blanket one; a single reviewed false positive goes in .gitleaksignore by its
 # fingerprint instead. Never allowlist a real credential: rotate it (see SECURITY.md).
+# A pull request's run uses the pull request's own copy of this file; the push, sync and weekly
+# runs on main are the authoritative gate. .github/quorum/test-secret-scan.sh checks that a
+# planted key is still caught with it.
 title = "hivecommons/vexa"
 
 [extend]

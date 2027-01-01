@@ -21,7 +21,7 @@ does not describe this fork: until `quorum-secret-scan.yml` landed, no CI job he
 for credentials, and a full-history gitleaks run found credential-shaped values in files that only
 history still holds (hivecommons/quorum#560). The fork's control is now the
 [`secret-scan` workflow](../../.github/workflows/quorum-secret-scan.yml), gitleaks over every pull
-request and push to `main`, tuned by [`.gitleaks.toml`](../../.gitleaks.toml). It scans new commits
+request, push to `main` and upstream-sync merge, tuned by [`.gitleaks.toml`](../../.gitleaks.toml). It scans new commits
 only; the history findings still need triage and rotation. Re-record BR-07.01 when the scanner is
 next run.
 

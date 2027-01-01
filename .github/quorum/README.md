@@ -35,7 +35,9 @@ never takes upstream workflow files:
    "Upstream sync conflict" PR. Nothing is pushed to `main`.
 
 GitHub starts no `push` workflow for a `GITHUB_TOKEN` push, so after a merge the sync
-dispatches `quorum-ci.yml` and `quorum-osv-scan.yml` on `main`. It does not dispatch
+dispatches `quorum-ci.yml` and `quorum-osv-scan.yml` on `main`, and `quorum-secret-scan.yml`
+over the merge's own range (`<merge>^1..<merge>`: every commit it brought in, whatever its
+date). It does not dispatch
 `quorum-images.yml` for the merge, so no `main-<short sha>-quorum` images are built for it; to
 build them, use the command under "Image tags" below.
 
@@ -49,7 +51,7 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `workflows/quorum-upstream-sync.yml` | Merge of upstream `main` (dispatch only; daily schedule paused), release mirroring, workflow disabling |
 | `workflows/quorum-ci.yml` | Build and unit tests for the TypeScript packages this fork patches, plus the `admin-api` and `core/signals` pytest suites, the helm template test and the `clients/extension` tests; job `bot build and test` is the required check |
 | `workflows/quorum-osv-scan.yml` | OSV-Scanner over every lockfile, on pull requests, pushes to `main`, weekly (Monday 06:17 UTC) and dispatch; fails on any advisory not listed in an `osv-scanner.toml` beside the lockfile |
-| `workflows/quorum-secret-scan.yml` | gitleaks over the commits a pull request or a push to `main` adds, weekly (Monday 06:51 UTC) over the last eight days of `main`, which covers sync merges, and dispatch (any git log range; `--all` for the whole history). Fails on any finding not allowed by `.gitleaks.toml` or `.gitleaksignore` at the repository root; findings are redacted in the log |
+| `workflows/quorum-secret-scan.yml` | gitleaks over the commits a pull request or a push to `main` adds, over each sync merge (dispatched by the sync as `<merge>^1..<merge>`), weekly (Monday 06:51 UTC) over everything that landed on `main` in the last eight days (selected by reachability, not commit date), and dispatch (any git log range; `--all` for the whole history). Fails on any finding not allowed by `.gitleaks.toml` or `.gitleaksignore` at the repository root, and fails closed on a git or gitleaks error or a range gitleaks reports as empty; findings are redacted in the log. A pull request run uses the pull request's own config; the push, sync and weekly runs on `main` are the authoritative gate |
 | `workflows/quorum-dependency-review.yml` | Dependency review on pull requests: fails a runtime dependency with a HIGH/CRITICAL advisory or a licence outside FINOS Categories A and B |
 | `workflows/quorum-image-cve-scan.yml` | Trivy HIGH/CRITICAL scan of the pinned third-party images and the published Quorum images, on Dockerfile/deploy changes, weekly (Monday 06:43 UTC) and dispatch |
 | `workflows/quorum-codeql.yml` | CodeQL for the TypeScript packages this fork patches, on pull requests, pushes to `main` and weekly (Monday 06:29 UTC) |
@@ -60,6 +62,8 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 | `quorum/transcription-cpu.overlay.Dockerfile` | Appended to upstream `Dockerfile.cpu`: bakes the Whisper model |
 | `quorum/transcription-gpu.overlay.Dockerfile` | Appended to upstream CUDA `Dockerfile`: bakes the realtime model for the GPU tier (amd64 only; `platforms` in `images.json` skips the arm64 leg) |
 | `quorum/upstream-sync.sh` | The merge logic used by the sync workflow |
+| `quorum/secret-scan.sh` | Chooses the commits `quorum-secret-scan.yml` scans and runs gitleaks over them, failing closed |
+| `quorum/test-secret-scan.sh` | Test for `secret-scan.sh` with the repository's `.gitleaks.toml` (planted key, ranges, fail-closed checks); run by `quorum-secret-scan.yml` before each scan |
 | `quorum/keep-our-workflows.sh` | Resets `.github/workflows/` to our main during a sync merge |
 | `quorum/disable-upstream-workflows.sh` | Safety net: disables every registered workflow whose file is not `quorum-*` or `ci-rerun-request.yml` |
 | `quorum/RUNBOOK.md` | What to do when the sync conflicts or fails, an image build fails, or a deployed image must be backed out |
