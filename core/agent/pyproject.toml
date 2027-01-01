@@ -47,3 +47,4 @@ package = false
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "strict"
+empty_parameter_set_mark = "fail_at_collect"

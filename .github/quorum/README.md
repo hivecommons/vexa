@@ -70,8 +70,9 @@ workflows. Disabling non-`quorum-*` workflows stays in the sync as a safety net.
 
 Besides the suites named in its row above, `quorum-ci.yml`'s required `bot build and test` job
 also runs the pytest suites of the other fork-patched Python packages (`core/runtime`,
-`meeting-api`, `gateway`, `conformance`, `core/flows`, `transcription`, `clients/slim`) and the
-`gmeet-capture`, `mixed-capture-core` and `transcribe-whisper` module tests.
+`meeting-api`, `gateway`, `conformance`, `core/flows`, `transcription`, `core/agent`, `core/crm`,
+`mcp`, `clients/slim`) and the `gmeet-capture`, `mixed-capture-core` and `transcribe-whisper`
+module tests.
 
 ## Two sources
 

@@ -65,7 +65,9 @@ on:
 
 permissions:
   contents: read
-  packages: write
+  # Read-only by default: plan only probes the registry. build and publish, the two jobs that
+  # push, grant themselves packages: write below.
+  packages: read
 
 concurrency:
   group: quorum-images-${{ inputs.source || 'main' }}-${{ inputs.ref || github.sha }}
@@ -121,6 +123,9 @@ jobs:
 
   build:
     needs: plan
+    permissions:
+      contents: read
+      packages: write
     if: needs.plan.outputs.skip != 'true'
     name: build ${{ matrix.entry.image.name }} ${{ matrix.entry.platform.arch }}
     runs-on: ${{ matrix.entry.platform.runner }}
@@ -303,6 +308,9 @@ jobs:
 
   publish:
     needs: [plan, build]
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:

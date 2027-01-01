@@ -35,7 +35,11 @@ jobs:
   bot:
     name: bot build and test
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The full fork-patched suite list measures ~40 minutes end to end (core/agent alone
+    # collects ~8,000 tests and runs ~18 minutes); 60 lets every suite finish — a cap inside
+    # that range cancels the job mid-suite and hides the red it exists to surface — while
+    # still bounding a hung job.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -123,6 +127,9 @@ jobs:
             core/flows/uv.lock
             core/meetings/services/transcription/uv.lock
             clients/slim/uv.lock
+            core/agent/uv.lock
+            core/crm/uv.lock
+            core/gateway/services/mcp/uv.lock
 
       - name: Test admin-api
         if: ${{ !cancelled() }}
@@ -162,8 +169,9 @@ jobs:
           npm ci
           npm test
 
-      # Python suites of packages this fork patches (hivecommons/quorum#398); several carry the
-      # fork's own regression tests (core/runtime's rollback runbook, the gateway's readopt).
+      # Python suites of packages this fork patches (hivecommons/quorum#398, extended by
+      # hivecommons/quorum#551); several carry the fork's own regression tests (core/runtime's
+      # rollback runbook, the gateway's readopt, core/agent's workspace-import logging).
       # Every suite runs even if an earlier one fails, so one red suite cannot hide the next.
       - name: Test fork-patched Python packages
         if: ${{ !cancelled() }}
@@ -171,6 +179,7 @@ jobs:
           fail=0
           for d in core/runtime core/meetings/services/meeting-api core/gateway/services/gateway \
                    core/gateway/services/conformance core/flows core/meetings/services/transcription \
+                   core/agent core/crm core/gateway/services/mcp \
                    clients/slim; do
             echo "::group::$d"
             (cd "$d" && uv run --frozen pytest) || { echo "::error ::pytest failed in $d"; fail=1; }

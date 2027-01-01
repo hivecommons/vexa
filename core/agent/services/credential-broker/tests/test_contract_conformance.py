@@ -76,7 +76,13 @@ def test_each_route_refuses_roles_it_does_not_grant(signed, route):
             assert route.get("request")
 
 
-@pytest.mark.parametrize("name", sorted(p.name for p in (CONTRACT / "golden").glob("*Request.*.json")))
+REQUEST_GOLDENS = sorted(p.name for p in (CONTRACT / "golden").glob("*Request.*.json"))
+assert REQUEST_GOLDENS, (
+    f"no *Request.*.json goldens found at {CONTRACT / 'golden'} — the conformance gate would be empty"
+)
+
+
+@pytest.mark.parametrize("name", REQUEST_GOLDENS)
 def test_request_goldens_are_accepted_by_the_route_models(name):
     shape = name.split(".")[0]
     MODELS[shape].model_validate(golden(name))

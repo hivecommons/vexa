@@ -18,7 +18,11 @@ def check(shape, value):
     jsonschema.validate(value, {**SCHEMA, "$ref": f"#/$defs/{shape}"})
 
 
-@pytest.mark.parametrize("path", sorted((HERE / "golden").glob("*.json")), ids=lambda p: p.name)
+GOLDENS = sorted((HERE / "golden").glob("*.json"))
+assert GOLDENS, f"no goldens found at {HERE / 'golden'} — the conformance gate would be empty"
+
+
+@pytest.mark.parametrize("path", GOLDENS, ids=lambda p: p.name)
 def test_goldens(path):
     check(path.name.split(".")[0], json.loads(path.read_text()))
 

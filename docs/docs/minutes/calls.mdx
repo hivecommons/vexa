@@ -189,6 +189,15 @@ join after the sixth hour cannot redeem it, and their join fails.
 Without a LiveKit server, the call routes answer `503 calls_not_deployed`, and `GET …/call` says
 `calls: false`.
 
+`GET /agent/sessions/{s}/call` returns the live call's room, meeting, owner, URL, start time and
+who is in it. Two of its fields count people, never the transcription listener: `participants` is
+the room's count of **visible** participants — the people in the call — and `in_now` names those
+same people. The listener joins the room hidden (see [Capture](#how-it-works)), and LiveKit's room
+count excludes hidden participants, so neither field ever includes it. On LiveKit before 1.14 the
+room count did include hidden participants, so a deployment moving to 1.14.1 sees `participants`
+fall by one on every call the listener joins: that is the dependency's changed counting, not a
+participant-tracking fault of the call.
+
 ### Who writes what
 
 | Data | Single writer | Where |

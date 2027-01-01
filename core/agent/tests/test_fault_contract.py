@@ -171,10 +171,16 @@ def test_the_worker_done_frames_conform():
     _conforms("DoneFrame", failed)
 
 
-@pytest.mark.parametrize("path", sorted(p for p in (CONTRACT / "golden").glob("*.json")
-                                         if p.name.split(".")[0] in {"Fault", "DoneFrame", "ErrorFrame",
-                                                                     "DispatchRefusal"}),
-                         ids=lambda p: p.name)
+_FAULT_SHAPES = {"Fault", "DoneFrame", "ErrorFrame", "DispatchRefusal"}
+_ALL_GOLDENS = sorted((CONTRACT / "golden").glob("*.json"))
+assert _ALL_GOLDENS, f"no goldens found at {CONTRACT / 'golden'} — the conformance gate would be empty"
+_FAULT_GOLDENS = [p for p in _ALL_GOLDENS if p.name.split(".")[0] in _FAULT_SHAPES]
+assert _FAULT_GOLDENS, (
+    f"no fault goldens matching {sorted(_FAULT_SHAPES)} found at {CONTRACT / 'golden'} — the conformance gate would be empty"
+)
+
+
+@pytest.mark.parametrize("path", _FAULT_GOLDENS, ids=lambda p: p.name)
 def test_every_golden_conforms_in_python_too(path):
     """validate.mjs proves the goldens under ajv; this proves them under the validator agent-api
     ships, so the two engines cannot read the contract differently unnoticed."""

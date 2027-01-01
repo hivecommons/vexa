@@ -30,7 +30,11 @@ def _validator_for(defname: str) -> Draft202012Validator:
     )
 
 
-@pytest.mark.parametrize("path", sorted(GOLDEN_DIR.glob("*.json")))
+GOLDENS = sorted(GOLDEN_DIR.glob("*.json"))
+assert GOLDENS, f"no goldens found at {GOLDEN_DIR} — the conformance gate would be empty"
+
+
+@pytest.mark.parametrize("path", GOLDENS)
 def test_golden_conforms_to_its_def(path):
     """Each golden `<Shape>.<case>.json` conforms to #/$defs/<Shape>."""
     shape = path.name.split(".")[0]
