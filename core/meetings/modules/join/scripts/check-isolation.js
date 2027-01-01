@@ -19,7 +19,7 @@ const allowedPkgs = new Set([
 ]);
 const NODE_BUILTINS = new Set([
   "fs", "path", "child_process", "net", "os", "util", "events", "stream",
-  "crypto", "http", "https", "url", "assert", "buffer", "process",
+  "crypto", "http", "https", "url", "assert", "buffer", "process", "module",
 ]);
 
 function walk(dir) {

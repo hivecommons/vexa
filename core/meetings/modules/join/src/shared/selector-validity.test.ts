@@ -15,16 +15,15 @@
  * document.querySelector, so a browser-context array full of it ships green
  * under a Playwright-only parse while every entry is dead. Hence two lanes:
  *
- * LANE 1 — Playwright (locator) arrays. HOW: playwright-core's server-side
- * `Selectors.parseSelector` performs the exact parse + engine validation the
- * live locator path runs before touching the page. playwright-core is resolved
- * THROUGH the declared `playwright` dependency, so validation always happens
- * against the engine version this module actually ships with (its exports map
- * hides lib/server/selectors.js, hence the two-step package.json resolution +
- * direct file require). SCOPE: exported arrays whose name ends in `Selectors`
- * or `Indicators`. `*Texts` / `*ClassNames` exports are raw strings consumed
- * inside page.evaluate() / textContent matching — NOT locator selectors — and
- * are excluded on purpose.
+ * LANE 1 — Playwright (locator) arrays. HOW: playwright-core's bundled
+ * `parseSelector` performs the exact syntax validation the live locator path
+ * runs before touching the page, then the gate checks its engine names against
+ * Playwright's built-ins. playwright-core is resolved THROUGH the declared
+ * `playwright` dependency, so validation always happens against the engine
+ * version this module actually ships with. SCOPE: exported arrays whose name
+ * ends in `Selectors` or `Indicators`. `*Texts` / `*ClassNames` exports are
+ * raw strings consumed inside page.evaluate() / textContent matching — NOT
+ * locator selectors — and are excluded on purpose.
  *
  * LANE 2 — browser-context arrays. Each platform's selectors.ts DECLARES the
  * arrays it ships into page.evaluate in a `browserContextSelectorArrays`
@@ -39,6 +38,7 @@
  */
 
 import * as path from 'path';
+import { createRequire } from 'module';
 import { JSDOM } from 'jsdom';
 import * as googlemeet from '../googlemeet/selectors';
 import * as msteams from '../msteams/selectors';
@@ -46,11 +46,28 @@ import * as zoom from '../zoom/selectors';
 import * as jitsi from '../jitsi/selectors';
 
 const playwrightPkgDir = path.dirname(require.resolve('playwright/package.json'));
-const coreDir = path.dirname(
-  require.resolve('playwright-core/package.json', { paths: [playwrightPkgDir] }),
-);
-const { Selectors } = require(path.join(coreDir, 'lib', 'server', 'selectors.js'));
-const validator = new Selectors([], undefined);
+const requireFromPlaywright = createRequire(path.join(playwrightPkgDir, 'package.json'));
+const { iso } = requireFromPlaywright('playwright-core/lib/coreBundle');
+const playwrightEngines = new Set([
+  'css', 'css:light', 'xpath', 'xpath:light', '_react', '_vue',
+  'text', 'text:light', 'id', 'id:light',
+  'data-testid', 'data-testid:light', 'data-test-id', 'data-test-id:light',
+  'data-test', 'data-test:light', 'nth', 'visible',
+  'internal:control', 'internal:has', 'internal:has-not',
+  'internal:has-text', 'internal:has-not-text', 'internal:and',
+  'internal:or', 'internal:chain', 'role', 'internal:attr',
+  'internal:label', 'internal:text', 'internal:role', 'internal:testid',
+  'internal:describe', 'aria-ref', 'aria-template',
+]);
+
+const parsePlaywrightSelector = (selector: string) => {
+  const parsed = iso.parseSelector(selector);
+  iso.visitAllSelectorParts(parsed, (part: { name: string }) => {
+    if (!playwrightEngines.has(part.name)) {
+      throw new Error(`Unknown engine "${part.name}" while parsing selector ${selector}`);
+    }
+  });
+};
 
 const SELECTOR_ARRAY = /(Selectors|Indicators)$/;
 const modules: Record<string, Record<string, unknown>> = { googlemeet, msteams, zoom, jitsi };
@@ -67,7 +84,7 @@ for (const [modName, mod] of Object.entries(modules)) {
     for (const sel of value as string[]) {
       checked++;
       try {
-        validator.parseSelector(sel, false);
+        parsePlaywrightSelector(sel);
       } catch (e: any) {
         invalid++;
         console.log(
@@ -87,6 +104,16 @@ if (arrays < 10 || checked < 100) {
     `  \x1b[31mFAIL\x1b[0m gate self-check: only ${arrays} arrays / ${checked} selectors ` +
     `matched the (Selectors|Indicators)$ filter — did the export naming change?`,
   );
+}
+
+try {
+  parsePlaywrightSelector('not-a-playwright-engine=value');
+  gateBroken = true;
+  console.log(
+    '  \x1b[31mFAIL\x1b[0m playwright-lane self-check: an unknown selector engine was accepted',
+  );
+} catch {
+  // Expected: the versioned Playwright parser must reject unregistered engines.
 }
 
 // --- LANE 2: browser-context arrays must be plain CSS (document.querySelector) ---

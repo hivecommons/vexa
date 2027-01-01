@@ -533,381 +533,161 @@ vulnerabilities:
     statement: "Ubuntu package in the base. The GPU transcription Dockerfile upgrades it, and the image built from this base scans clean. The tag is not rebuilt; moving the base is hivecommons/hive#28810."
     expired_at: 2027-01-25
 
-  # ---- mcr.microsoft.com/playwright:v1.56.0-noble ----
-  - id: CVE-2025-68973
-    paths:
-      - "mcr.microsoft.com/playwright:*"
-    purls:
-      - "pkg:deb/ubuntu/dirmngr@2.4.4-2ubuntu17.3"
-      - "pkg:deb/ubuntu/gpg-agent@2.4.4-2ubuntu17.3"
-      - "pkg:deb/ubuntu/gpg@2.4.4-2ubuntu17.3"
-      - "pkg:deb/ubuntu/gpgconf@2.4.4-2ubuntu17.3"
-      - "pkg:deb/ubuntu/gpgv@2.4.4-2ubuntu17.3"
-    statement: "Ubuntu package in the base. Every Vexa image built from it upgrades its Ubuntu packages. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-109518
-    paths:
-      - "mcr.microsoft.com/playwright:*"
-    purls:
-      - "pkg:deb/ubuntu/apt@2.8.3"
-      - "pkg:deb/ubuntu/libapt-pkg6.0t64@2.8.3"
-    statement: "Ubuntu package in the base. Every Vexa image built from it upgrades its Ubuntu packages. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-111497
-    paths:
-      - "mcr.microsoft.com/playwright:*"
-    purls:
-      - "pkg:deb/ubuntu/libbrotli1@1.1.0-2build2"
-    statement: "Ubuntu package in the base. Every Vexa image built from it upgrades its Ubuntu packages. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-136270
-    paths:
-      - "mcr.microsoft.com/playwright:*"
-    purls:
-      - "pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.6"
-      - "pkg:deb/ubuntu/libc6@2.39-0ubuntu8.6"
-    statement: "Ubuntu package in the base. Every Vexa image built from it upgrades its Ubuntu packages. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-143951
-    paths:
-      - "mcr.microsoft.com/playwright:*"
-    purls:
-      - "pkg:deb/ubuntu/dbus-bin@1.14.10-4ubuntu4.1"
-      - "pkg:deb/ubuntu/dbus-daemon@1.14.10-4ubuntu4.1"
-      - "pkg:deb/ubuntu/dbus-session-bus-common@1.14.10-4ubuntu4.1"
-      - "pkg:deb/ubuntu/dbus-system-bus-common@1.14.10-4ubuntu4.1"
-      - "pkg:deb/ubuntu/dbus-user-session@1.14.10-4ubuntu4.1"
-      - "pkg:deb/ubuntu/dbus@1.14.10-4ubuntu4.1"
-      - "pkg:deb/ubuntu/libdbus-1-3@1.14.10-4ubuntu4.1"
-    statement: "Ubuntu package in the base. Every Vexa image built from it upgrades its Ubuntu packages. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-150246
-    paths:
-      - "mcr.microsoft.com/playwright:*"
-    purls:
-      - "pkg:deb/ubuntu/login@4.13+dfsg1-4ubuntu3.2"
-      - "pkg:deb/ubuntu/passwd@4.13+dfsg1-4ubuntu3.2"
-    statement: "Ubuntu package in the base. Every Vexa image built from it upgrades its Ubuntu packages. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-45447
-    paths:
-      - "mcr.microsoft.com/playwright:*"
-    purls:
-      - "pkg:deb/ubuntu/libssl3t64@3.0.13-0ubuntu3.6"
-      - "pkg:deb/ubuntu/openssl@3.0.13-0ubuntu3.6"
-    statement: "Ubuntu package in the base. Every Vexa image built from it upgrades its Ubuntu packages. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-84782
-    paths:
-      - "mcr.microsoft.com/playwright:*"
-    purls:
-      - "pkg:deb/ubuntu/libssl3t64@3.0.13-0ubuntu3.6"
-      - "pkg:deb/ubuntu/openssl@3.0.13-0ubuntu3.6"
-    statement: "Ubuntu package in the base. Every Vexa image built from it upgrades its Ubuntu packages. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2025-64756
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/glob@10.4.5"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-102276
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/brace-expansion@2.0.2"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-102278
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/brace-expansion@2.0.2"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-13149
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/brace-expansion@2.0.2"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-137197
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/cross-spawn@7.0.6"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-137198
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/cross-spawn@7.0.6"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-137199
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/cross-spawn@7.0.6"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+  # ---- mcr.microsoft.com/playwright:v1.66.1-noble ----
   - id: CVE-2026-140118
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140119
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140229
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140230
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140231
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140234
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
+  - id: CVE-2026-140235
+    paths:
+      - "usr/lib/node_modules/npm/**"
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140236
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140238
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140239
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140240
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
+  - id: CVE-2026-140241
+    paths:
+      - "usr/lib/node_modules/npm/**"
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140242
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140244
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
+  - id: CVE-2026-140245
+    paths:
+      - "usr/lib/node_modules/npm/**"
+    purls:
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140246
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
   - id: CVE-2026-140247
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-14257
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
+  - id: CVE-2026-140248
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/brace-expansion@2.0.2"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-23745
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
+  - id: CVE-2026-140249
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-23950
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
+  - id: CVE-2026-140250
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-24842
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
+  - id: CVE-2026-140251
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-26960
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
+  - id: CVE-2026-140252
     paths:
       - "usr/lib/node_modules/npm/**"
     purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-26996
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/minimatch@9.0.5"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-27903
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/minimatch@9.0.5"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-27904
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/minimatch@9.0.5"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-29786
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-31802
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-33671
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/picomatch@4.0.2"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-48815
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/sigstore@3.1.0"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-59873
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-59874
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-69152
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/brace-expansion@2.0.2"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-69192
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/ip-address@9.0.5"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-73566
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/tar@6.2.1"
-      - "pkg:npm/tar@7.4.3"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-93750
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/http-cache-semantics@4.2.0"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
-  - id: CVE-2026-9496
-    paths:
-      - "usr/lib/node_modules/npm/**"
-    purls:
-      - "pkg:npm/pacote@19.0.1"
-      - "pkg:npm/pacote@20.0.0"
-    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; vexa-lite keeps it, for build steps. The tag never changes; moving the base is hivecommons/hive#28809."
-    expired_at: 2027-01-14
+      - "pkg:npm/tar@7.5.22"
+    statement: "Bundled inside npm. Vexa's bot images remove npm and scan clean; Lite keeps npm for build steps. Fixed only in tar 8, which npm 12.2.3 does not request."
+    expired_at: 2027-02-01
 
   # ---- livekit/livekit-server:v1.14.1 ----
   - id: CVE-2026-97044

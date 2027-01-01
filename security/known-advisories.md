@@ -138,17 +138,16 @@ The tag is not rebuilt, so the base keeps them. The Dockerfile upgrades the Ubun
 it (`vexa-transcription-gpu`) scans clean. Newer CUDA 12 bases exist; moving to one needs a test on a GPU, tracked in
 [hive#28810](https://github.com/hivecommons/hive/issues/28810).
 
-### `mcr.microsoft.com/playwright:v1.56.0-noble`
+### `mcr.microsoft.com/playwright:v1.66.1-noble`
 
-Base of the bot images and of Lite. 109 findings, expires 2027-01-14: 86 in packages bundled inside npm, 23 in Ubuntu
-packages.
+Base of the bot images and of Lite. 22 findings, expires 2027-02-01: all in `tar` 7.5.22 bundled inside npm.
 
 The tag never changes, so the base keeps them. `Dockerfile.env` upgrades the Ubuntu packages and deletes npm, and
-`vexa-bot` and `vexa-meet-join-env` scan clean. Lite upgrades the Ubuntu packages but keeps npm, which it uses only
-while building; this repository does not build or scan Lite's image.
+`vexa-bot` and `vexa-meet-join-env` scan clean. Lite upgrades the Ubuntu packages but keeps npm, which it uses while
+building; this repository does not build or scan Lite's image. npm 12.2.3 still requests `tar` 7, and these findings
+are fixed only in `tar` 8.
 
-`v1.66.1-noble` has 22 findings, but moving changes the browser that joins meetings, so it has to be tested in real
-ones: [hive#28809](https://github.com/hivecommons/hive/issues/28809).
+This base and Playwright's npm package are upgraded together because Playwright expects its matching browser build.
 
 ### `livekit/livekit-server:v1.14.1`
 

@@ -8,7 +8,7 @@ FROM vexa/meet-join-env:dev
 
 # The env image ships no npm; this local harness installs and runs with it, so it takes it back from
 # the same pinned Playwright image the env is built on.
-COPY --from=mcr.microsoft.com/playwright:v1.56.0-noble@sha256:35246d87a7c88ea9b771c65d33171b2611b02a8253b4b12ce6f94376c55f99f2 \
+COPY --from=mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199 \
      /usr/lib/node_modules/npm /usr/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/bin/npm && \
     ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/bin/npx
