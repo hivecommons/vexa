@@ -46,22 +46,24 @@ touched the template the file was copied from.
 | `VEXA_API_KEY` (a `vxa_bot_`-prefixed key) | api.cloud.vexa.ai | **Dead** | `GET /auth/me` with `X-API-Key` → `401 {"detail":"Invalid API key"}` |
 | `BOT_API_TOKEN` (a `vxa_bot_`-prefixed key) | api.cloud.vexa.ai | **Dead** | Same probe → `401 {"detail":"Invalid API key"}` |
 | `TRANSCRIPTION_SERVICE_TOKEN` | The transcription service at `http://172.17.0.1:8085` | **Not valid off the committer's host** | The URL is a Docker bridge address on the committer's own machine; the token never authenticated anything reachable from elsewhere, so history exposure grants nothing. Not probed — unroutable by construction. |
-| `ADMIN_API_TOKEN`/`ADMIN_TOKEN` (`changeme`), `INTERNAL_API_SECRET` (`dev-secret-for-testing`), `DB_USER`/`DB_PASSWORD` (`postgres`), `MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY` (repo defaults) | Local compose stack defaults | **Placeholders, not credentials** | Literal template values, published as defaults in `deploy/env/env-example` |
+| `INTERNAL_API_SECRET` | The local compose stack's internal tier | **Not valid off the committer's host** | Not a template value: `git log -S` across every ref finds it only inside `.env.backup` itself, and the env templates ship `INTERNAL_API_SECRET` with no default. It is the compose stack's service-to-service secret — `deploy/compose/docker-compose.yml` passes it to the stack's containers, and the internal tier presents it as `X-Internal-Secret` — so the only services ever configured to accept it sat on the committer's own Docker network. Not probed — nothing reachable from elsewhere accepts it. |
+| `ADMIN_API_TOKEN`/`ADMIN_TOKEN` (`changeme`), `DB_USER`/`DB_PASSWORD` (`postgres`), `MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY` (repo defaults) | Local compose stack defaults | **Placeholders, not credentials** | Literal template values, published as defaults in `deploy/env/env-example` |
 
 ## `new_tests/demo_notebook.ipynb` → `nbs/1_load_tests.ipynb`
 
 `git log --follow` chains this file into a rename: added as `new_tests/demo_notebook.ipynb`
 2025-09-23 (ded57c31b2, "testing kit"), four distinct blobs under that path (modified 2025-09-24
 twice and 2025-09-25), then renamed in the 2025-09-26 "cleanup" commit (34ba9583c) to
-`nbs/1_load_tests.ipynb` at 99% similarity, carrying the same content. As `nbs/1_load_tests.ipynb`
-it has eight more distinct blobs through 2025-11-27 and was deleted 2026-04-05 (b9c8f14c3). All
-of it reached this repository through the upstream sync from `Vexa-ai/vexa`. Twelve distinct
-blobs in total, every one read in full.
+`nbs/1_load_tests.ipynb` at 99% similarity — the rename commit also rewrote the file (32
+insertions, 38 deletions), so it mints a new blob rather than carrying the 2025-09-25 one
+forward. As `nbs/1_load_tests.ipynb` it has eight more distinct blobs through 2025-11-27 and was
+deleted 2026-04-05 (b9c8f14c3). All of it reached this repository through the upstream sync from
+`Vexa-ai/vexa`. Thirteen distinct blobs in total, every one read in full.
 
 | Value | Verdict | Evidence |
 |---|---|---|
 | 40-character user API keys minted at runtime by the notebook's own cells from the admin API of a `http://localhost:18056` dev instance, using the placeholder admin key `'token'`, and echoed back in recorded output — 20 distinct in the 2025-09-23 blob, 2 in the 2025-09-25 blob, the same 2 carried through the rename, 3 fresh in the 2025-11-27 blob | **Dead by construction** | The issuing instance was a throwaway localhost server, reachable only on the author's own machine; the tokens have no meaning anywhere else. |
-| `ADMIN_API_KEY = 'vexa-admin-token-2024'` in the 2025-09-26 blob, pointed at `https://devapi.cloud.vexa.ai` | **Service gone** | `devapi.cloud.vexa.ai` no longer resolves (checked 2027-01-01; `api.cloud.vexa.ai` does, so it is not a resolver gap): the dev environment this value was used against is decommissioned, and the value has no service left to authenticate to. Not probed — no host to probe. |
+| `ADMIN_API_KEY` set to a `vexa-admin-token-`-prefixed string, in two of the 2025-09-26 blobs, pointed at `https://devapi.cloud.vexa.ai` | **Published dev default, not a credential** | The value is one of the admin-key placeholders this repository itself has published: it sits in the published-value lists at HEAD (`deploy/compose/mint-dev-env.sh`, `deploy/helm/charts/vexa/templates/secret.yaml`, meeting-api's `config.v1.json` forbidden values — the services refuse exactly those at boot), so its presence in notebook history publishes nothing new. The `devapi.cloud.vexa.ai` host it was pointed at no longer resolves either (checked 2027-01-01; `api.cloud.vexa.ai` does, so it is not a resolver gap). |
 | `meet.google.com` and `teams.live.com` URLs | Not credentials | Meeting links. |
 
 ## What was not checked
@@ -83,10 +85,10 @@ notebooks of the same testing-kit family, none of which exists at `HEAD`:
 | `manual_tests/00.ipynb` | pre-2025-09-23 → deleted in the 2025-09-26 cleanup (34ba9583c) | recorded output against `http://localhost:18056`, locally-minted 40-character tokens, meeting links, `webhook-test.com` receiver URLs |
 | `manual_tests/generic.ipynb` | same | same |
 | `nbs/0_basic_test.ipynb` | added by the 2025-09-26 cleanup (34ba9583c) → deleted 2026-04-05 (b9c8f14c3) | same |
-| `nbs/websockets.ipynb` | 2025-11-22 → deleted 2026-04-05 (b9c8f14c3) | same |
+| `nbs/websockets.ipynb` | 2025-10-11 (e4cc490bf) → deleted 2026-04-05 (b9c8f14c3) | same |
 
-No third-party credential shape appears in any of them, and every token in them was minted by
-the same throwaway `localhost:18056` instance. Same verdict: dead by construction. The
+No third-party credential shape appears in any of them, and every token in them was minted at
+runtime from a throwaway `localhost:18056` dev instance. Same verdict: dead by construction. The
 `webhook-test.com` URLs are receiver endpoints (test service — knowing the URL only lets you
 post to it), not credentials. Recorded here so the next full-history pass does not rediscover
 them as new.
