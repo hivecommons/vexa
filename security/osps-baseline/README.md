@@ -10,6 +10,7 @@ repository, kept as evidence for the FINOS Incubation commitment to
 |---|---|---|---|
 | 2026-07-02 | pvtr-github-repo-scanner v0.24.0 · catalog `osps-baseline-2026-02` | ML1 + ML2 | **28 passed · 0 failed · 1 warning** ([full results](2026-07-02-assessment.yaml)) |
 | 2026-10-14 | none: documentation review for v0.13.3, **scanner not re-run** | ML1 + ML2 | what 0.13 changed and what was and was not checked ([review](2026-10-14-v0.13.3-review.md)); the scanner result above is still the latest |
+| 2027-01-01 | none: one-time triage of the history-only credential findings (hivecommons/quorum#569), **scanner not re-run** | ML1 + ML2 | all dead: every credential-shaped value in `.env.backup` and `new_tests/demo_notebook.ipynb` across all history was probed or classified and none is live, so nothing needed rotation ([triage record](2027-01-01-history-triage.md)) |
 
 The single warning is `OSPS-AC-04.01` ("GitHub Actions is disabled — manual review required"), a
 scanner false-positive on this repository: Actions are enabled and the
@@ -22,9 +23,11 @@ for credentials, and a full-history gitleaks run found credential-shaped values 
 history still holds (hivecommons/quorum#560). The fork's control is now the
 [`secret-scan` workflow](../../.github/workflows/quorum-secret-scan.yml), gitleaks over every pull
 request, push to `main` and upstream-sync merge, tuned by [`.gitleaks.toml`](../../.gitleaks.toml).
-It scans new commits only; the history findings still need triage and rotation. The CI workflow
-detects a secret after it reaches the remote, so it is not equivalent to a control that prevents
-the push before the secret is stored remotely.
+It scans new commits only. The history findings were triaged once on 2027-01-01
+([record](2027-01-01-history-triage.md)): every credential-shaped value in the two history-only
+files is dead, so there was nothing to rotate and no reason to rewrite published history. The CI
+workflow detects a secret after it reaches the remote, so it is not equivalent to a control that
+prevents the push before the secret is stored remotely.
 
 When re-recording BR-07.01, run the scanner's [Local
 Usage](https://github.com/ossf/pvtr-github-repo-scanner#local-usage) flow with the repository in
