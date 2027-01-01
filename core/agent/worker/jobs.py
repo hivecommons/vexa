@@ -373,7 +373,7 @@ class JobRunner:
                 # pressed yet, and this thread is preempted between releasing the lock and speaking:
                 # the NEXT press then finds the page free, starts, and can post its own "done" line
                 # first. A loaded runner walks into that window; a press order the person read is
-                # then reported back swapped (`tests/test_jobs.py`, the ten-act acceptance).
+                # then reported back swapped (`core/agent/tests/test_jobs.py`, the ten-act acceptance).
                 self._emit(self._own(
                     {"type": "job-done" if ok else "job-failed", "job_id": job_id,
                      "kind": kind, "target": target, "ok": ok,

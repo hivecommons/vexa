@@ -35,8 +35,8 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml package.json tsconfig.base.json turbo.js
 COPY core ./core
 COPY scripts ./scripts
 # Install from pnpm-lock.yaml as it is (--frozen-lockfile), as the bot image does: the lite image runs
-# exactly the versions the lockfile pins, and a stale lockfile fails the build
-# (scripts/image-lockfile.test.mjs).
+# exactly the versions the lockfile pins, and pnpm itself fails the install when the lockfile is out of
+# date with package.json (scripts/image-lockfile.test.mjs guards that the flag stays on).
 RUN --mount=type=cache,id=pnpm-store-lite,target=/pnpm/store \
     pnpm install --frozen-lockfile
 # Build the page-side capture bricks first (browser bundles, not bot deps), then @vexa/bot + deps.

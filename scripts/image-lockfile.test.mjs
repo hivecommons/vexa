@@ -1,6 +1,7 @@
-// The meeting bot image and the vexa-lite image install exactly the packages pnpm-lock.yaml names: `pnpm install
-// --frozen-lockfile`, never a resolve at build time. The bot carries native modules (the LiveKit
-// FFI bindings among them), so what the image runs is what the lockfile pins.
+// The meeting bot image and the vexa-lite image install exactly the packages pnpm-lock.yaml
+// names: `pnpm install --frozen-lockfile`, never a resolve at build time. The bot carries
+// native modules (the LiveKit FFI bindings among them), so what the image runs is what the
+// lockfile pins.
 // Run: node --test scripts/image-lockfile.test.mjs
 
 import test from "node:test";
