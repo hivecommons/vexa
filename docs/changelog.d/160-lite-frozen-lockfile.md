@@ -1,0 +1,1 @@
+- **Security posture: the vexa-lite image now installs its Node deps from `pnpm-lock.yaml` as it is (#160).** `deploy/lite/Dockerfile.lite` runs `pnpm install --frozen-lockfile`, like the bot image, so a lockfile out of date with `package.json` fails the build instead of resolving new versions at build time. No runtime change: the lockfile is in sync, so the image is unchanged.
