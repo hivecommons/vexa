@@ -16,22 +16,23 @@ notable line and the migration notes between majors.
 
 ## 0.13 — Minutes
 
-0.13.0 and 0.13.1 were pre-releases of the Minutes line; 0.13.2 is the first release of it. Items
-that first shipped in a pre-release are listed under it below, so the 0.13.2 notes do not repeat them.
+0.13.0 and 0.13.1 were pre-releases of the Minutes line. **It has no stable release yet:** 0.13.2 and 0.13.3 were
+never published, and 0.13.4 exists only as release candidates. Items that first shipped in a pre-release are
+listed under it below.
 
 ### Upgrading from 0.12
 
-An install on 0.12.x crosses every change below when it moves to 0.13.2. Each links to the step that
-handles it; [One-time steps after upgrading](/deployment#one-time-steps-after-upgrading) has them all.
+**To upgrade a 0.12 install, go to 1.0:** follow [Upgrading from 0.12 to 1.0](/upgrade-to-1-0).
 
-The step-by-step operator guide, with backups, symptoms and rollback, is [Upgrading from 0.12 to 0.13](/upgrade-from-0-12).
+The rest of this section is for installs built from this source tree. They cross every change below. Each links to
+the step that handles it; [One-time steps after upgrading](/deployment#one-time-steps-after-upgrading) has them all.
 
 **Upgrade every component together, between meetings.** Several connections between Vexa's own
 components now carry a signature or credential that an older peer does not send, and the newer side
 refuses what it does not find: the bot's lifecycle callbacks, uploads and transcript entries
 (meeting-api), the runtime's workload callbacks and the calls made to it, agent-api's messages to the
 agent worker, and the gateway's calls to identity. Move the bot image, runtime, agent-api, agent
-worker image, meeting-api, gateway, admin-api, MCP and flows-api to v0.13.2 in one upgrade, with any
+worker image, meeting-api, gateway, admin-api, MCP and flows-api to the same version in one upgrade, with any
 separately pinned image moved in the same step, and upgrade when no bot is in a meeting (or send those
 bots again afterwards). `make up`, `helm upgrade` and a new Lite image do this. The table of what each
 mix does is in [Deployment](/deployment#one-time-steps-after-upgrading).
@@ -145,7 +146,7 @@ mix does is in [Deployment](/deployment#one-time-steps-after-upgrading).
 
 ## 0.13.x maintenance fixes
 
-Changes in 0.13.2 and later. The release collector adds the pending fragments from
+Changes since 0.13.1. The release collector adds the pending fragments from
 `docs/changelog.d/` here.
 
 ## 0.12 — control-plane carve

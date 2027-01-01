@@ -158,16 +158,28 @@ and only the Compose networks reach the service.
 v1.116.0 has no findings, but from 1.104.0 LiteLLM refuses to start without a master key, which the shim deliberately
 does not set. v1.103.11, the newest on this line, still has 31. The decision is [hive#28807](https://github.com/hivecommons/hive/issues/28807).
 
-### `livekit/livekit-server:v1.13.11`
+### `livekit/livekit-server:v1.14.1`
 
-Media server for calls, off by default. 22 findings, expires 2027-01-11. v1.14.1 is out, fixes security issues in
-LiveKit itself, and leaves 12. These entries only hold the scan until that separate pull request merges, and it
-deletes them.
+Media server for calls, off by default. 12 findings, expires 2027-01-25.
 
-### `versity/versitygw:v1.11.0`
+- **Go code in the binary (6).** Treat as reachable: `govulncheck` 1.11.0 finds the vulnerable functions linked into
+  the binary. They are the standard library's HTTP client, multipart and JSON code (Go 1.27.4) and
+  `golang.org/x/net` 0.63.0. v1.14.1 is the newest release and none carries the fixes, which are in Go 1.27.5 and
+  `golang.org/x/net` 0.64.0.
+- **BusyBox (6, CVE-2026-124747 and CVE-2026-38754).** `wget` resuming an FTP download, and the shell splitting a crafted
+  string. Vexa runs `wget` here only for a loopback health check, without resume. Whether outside input can reach a shell
+  script was not assessed. Clears with the next LiveKit release.
 
-Object storage for Compose and Lite. 19 findings, expires 2027-01-11. v1.12.0 leaves 9. These entries only hold the
-scan until that separate pull request merges, and it deletes them.
+### `versity/versitygw:v1.12.0`
+
+Object storage for Compose and Lite. 9 findings, expires 2027-01-18.
+
+- **Go code in the binary (6).** Treat as reachable: `govulncheck` 1.11.0 finds the vulnerable functions linked into
+  the binary. They are the standard library's HTTP client, multipart and JSON code (Go 1.27.4) and
+  `golang.org/x/net` 0.63.0. v1.12.0 is the newest release and none carries the fixes, which are in Go 1.27.5 and
+  `golang.org/x/net` 0.64.0.
+- **BusyBox (3, CVE-2026-124747).** `wget` resuming an FTP download. Vexa runs `wget` here only for a loopback health check,
+  without resume. Clears with the next versitygw release.
 
 ### `edoburu/pgbouncer:latest`
 
@@ -188,9 +200,3 @@ current build.
 CVE-2026-124747 is `wget` resuming an FTP download and CVE-2026-140044 is the built-in web server; Vexa runs neither.
 CVE-2026-38754 is the shell splitting a crafted string. The shell runs only the image's start scripts; whether outside
 input can reach them was not assessed. Clears when Docker rebuilds the tag on a newer Alpine 3.24.
-
-### `python:3.10-slim`
-
-Base of the CPU transcription image. 16 findings, expires 2027-01-11. Python 3.10 is end of life and the tag is no
-longer rebuilt. Moving to `python:3.12-slim` leaves none. These entries only hold the scan until that separate pull
-request merges, and it deletes them.

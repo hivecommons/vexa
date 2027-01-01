@@ -35,8 +35,7 @@ const LEGACY_NAME_ALLOWED = [
   /^\.github\/workflows\/release-images\.yml$/,         // documents and performs the transition push
   /^docs\/docs\/changelog\.mdx$/,                           // published history
   /^docs\/changelog\.d\/1783-image-names\.md$/,          // the rename's own note
-  /^docs\/docs\/upgrade-image-names\.mdx$/,              // the upgrade note names both
-  /^docs\/docs\/upgrade-from-0-12\.mdx$/,                // the upgrade guide names both
+  /^docs\/docs\/upgrade-to-1-0\.mdx$/,                   // the upgrade guide names both
   /^docs\/adr\//,                                        // ADRs are dated records
   /^deploy\/transcription\//,                            // not a release image (built and pushed separately)
 ];

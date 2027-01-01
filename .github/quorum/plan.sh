@@ -28,7 +28,16 @@ SHORT_LEN=7
 TAG_PATTERN='^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'
 REF_PATTERN='^[0-9A-Za-z._/-]+$'
 
-exists() { docker buildx imagetools inspect "$1" >/dev/null 2>&1; }
+# 0 = published, 1 = confirmed absent. Any other failure (auth, network, registry outage) stops the
+# plan: reading it as "absent" would reuse -quorum.1 and republish an immutable tag.
+exists() {
+  local err rc=0
+  err="$(docker buildx imagetools inspect "$1" 2>&1 >/dev/null)" || rc=$?
+  [ "$rc" -eq 0 ] && return 0
+  if grep -qiE 'not found|manifest unknown|no such manifest|404' <<<"$err"; then return 1; fi
+  echo "::error ::cannot tell whether $1 is published: ${err:-docker exited $rc}" >&2
+  exit 1
+}
 
 git remote add upstream "$UPSTREAM_REPO" 2>/dev/null || git remote set-url upstream "$UPSTREAM_REPO"
 git fetch --no-tags --quiet upstream main

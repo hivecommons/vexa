@@ -11,6 +11,12 @@
 // Not listed here on purpose: the "minimum version" statements in contracts and docs ("a bot older
 // than v0.13.2 …") are facts about when something changed, and LEGACY_DUAL_PUSH_ENDS_AFTER in
 // image-names.mjs names the one release that renames the images. Neither follows the line's version.
+//
+// The 0.12 → 1.0 upgrade guide also does not follow this tree's version: it installs a release of
+// the upstream project, declared once as `RELEASE=vX.Y.Z` (hivecommons/hive#28891). checkGuideRelease
+// holds that page to its own pin instead: every literal in it that names a release of the pinned
+// major must name the pinned tag, so moving the pin cannot strand a sentence, a check or an
+// upstream link at a release the page no longer installs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -27,6 +33,26 @@ export const SURFACES = [
 ];
 
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.\-]+)?$/;
+
+// The upgrade guide's pinned upstream release, declared once in the page and reused as $RELEASE.
+export const GUIDE = "docs/docs/upgrade-to-1-0.mdx";
+const GUIDE_PIN = /^RELEASE=(v\d+\.\d+\.\d+)\s*$/m;
+
+// Returns [{file, found, want}] for every literal in the upgrade guide that names a release of the
+// pinned major but not the pinned release itself (empty = the page agrees with its own pin). A
+// literal of another line — the 0.12 rollback tag, say — is a fact about where that step goes and
+// is left alone.
+export function checkGuideRelease(root = ROOT_DEFAULT) {
+  let text;
+  try { text = readFileSync(join(root, GUIDE), "utf8"); }
+  catch { return [{ file: GUIDE, found: "(file missing)", want: "a RELEASE=vX.Y.Z pin" }]; }
+  const pin = text.match(GUIDE_PIN)?.[1];
+  if (!pin) return [{ file: GUIDE, found: "(no RELEASE=vX.Y.Z pin)", want: "a pinned release" }];
+  const major = pin.split(".")[0].slice(1);
+  const re = new RegExp(`\\bv${major}\\.\\d+\\.\\d+(-[0-9A-Za-z.\-]+)?`, "g");
+  const stranded = [...new Set(text.match(re) ?? [])].filter((v) => v !== pin);
+  return stranded.map((v) => ({ file: GUIDE, found: v, want: pin }));
+}
 
 export function sourceVersion(root = ROOT_DEFAULT) {
   return JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
@@ -63,6 +89,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (cmd === "set") { setVersion(v); console.log(`version set to ${v} on package.json and ${SURFACES.length} surfaces`); }
   const bad = checkVersions();
   for (const b of bad) console.error(`  ✗ ${b.file}: ${b.found} (package.json says ${b.want})`);
-  if (bad.length) process.exit(1);
+  const stranded = checkGuideRelease();
+  for (const b of stranded) console.error(`  ✗ ${b.file}: ${b.found} (the guide pins ${b.want})`);
+  if (bad.length || stranded.length) process.exit(1);
   console.log(`  ✓ every version surface reads ${sourceVersion()} (package.json)`);
+  console.log(`  ✓ ${GUIDE} agrees with its own RELEASE pin`);
 }

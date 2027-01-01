@@ -1109,188 +1109,108 @@ vulnerabilities:
     statement: "Compose's opt-in llm-shim, bound to loopback and the compose networks. Reachability not assessed. Fixed in v1.116.0, which refuses to start without the master key the shim does not set: hivecommons/hive#28807."
     expired_at: 2027-01-14
 
-  # ---- livekit/livekit-server:v1.13.11 ----
-  - id: CVE-2026-116591
-    paths:
-      - "livekit-server"
-    purls:
-      - "pkg:golang/github.com/klauspost/compress@v1.20.1"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-78661
-    paths:
-      - "livekit-server"
-    purls:
-      - "pkg:golang/golang.org/x/net@v0.59.0"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-78669
-    paths:
-      - "livekit-server"
-    purls:
-      - "pkg:golang/golang.org/x/net@v0.59.0"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+  # ---- livekit/livekit-server:v1.14.1 ----
   - id: CVE-2026-97044
     paths:
       - "livekit-server"
     purls:
-      - "pkg:golang/golang.org/x/net@v0.59.0"
-      - "pkg:golang/stdlib@v1.27.3"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:golang/golang.org/x/net@v0.63.0"
+      - "pkg:golang/stdlib@v1.27.4"
+    statement: "Compiled into the upstream binary. The vulnerable functions are linked in, so treat it as reachable. v1.14.1 is the newest release; clears with a release built on Go 1.27.5 and golang.org/x/net 0.64.0."
+    expired_at: 2027-01-25
   - id: CVE-2026-97048
     paths:
       - "livekit-server"
     purls:
-      - "pkg:golang/stdlib@v1.27.3"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:golang/stdlib@v1.27.4"
+    statement: "Compiled into the upstream binary. The vulnerable functions are linked in, so treat it as reachable. v1.14.1 is the newest release; clears with a release built on Go 1.27.5 and golang.org/x/net 0.64.0."
+    expired_at: 2027-01-25
   - id: CVE-2026-97049
     paths:
       - "livekit-server"
     purls:
-      - "pkg:golang/stdlib@v1.27.3"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:golang/stdlib@v1.27.4"
+    statement: "Compiled into the upstream binary. The vulnerable functions are linked in, so treat it as reachable. v1.14.1 is the newest release; clears with a release built on Go 1.27.5 and golang.org/x/net 0.64.0."
+    expired_at: 2027-01-25
   - id: CVE-2026-97050
     paths:
       - "livekit-server"
     purls:
-      - "pkg:golang/stdlib@v1.27.3"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:golang/stdlib@v1.27.4"
+    statement: "Compiled into the upstream binary. The vulnerable functions are linked in, so treat it as reachable. v1.14.1 is the newest release; clears with a release built on Go 1.27.5 and golang.org/x/net 0.64.0."
+    expired_at: 2027-01-25
   - id: CVE-2026-97053
     paths:
       - "livekit-server"
     purls:
-      - "pkg:golang/stdlib@v1.27.3"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-107494
-    paths:
-      - "livekit/livekit-server:*"
-    purls:
-      - "pkg:apk/alpine/libcrypto3@3.5.9-r0"
-      - "pkg:apk/alpine/libssl3@3.5.9-r0"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-124709
-    paths:
-      - "livekit/livekit-server:*"
-    purls:
-      - "pkg:apk/alpine/libcrypto3@3.5.9-r0"
-      - "pkg:apk/alpine/libssl3@3.5.9-r0"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:golang/stdlib@v1.27.4"
+    statement: "Compiled into the upstream binary. The vulnerable functions are linked in, so treat it as reachable. v1.14.1 is the newest release; clears with a release built on Go 1.27.5 and golang.org/x/net 0.64.0."
+    expired_at: 2027-01-25
   - id: CVE-2026-124747
     paths:
       - "livekit/livekit-server:*"
     purls:
-      - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
-      - "pkg:apk/alpine/busybox@1.37.0-r31"
-      - "pkg:apk/alpine/ssl_client@1.37.0-r31"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-140044
-    paths:
-      - "livekit/livekit-server:*"
-    purls:
-      - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
-      - "pkg:apk/alpine/busybox@1.37.0-r31"
-      - "pkg:apk/alpine/ssl_client@1.37.0-r31"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:apk/alpine/busybox-binsh@1.37.0-r32"
+      - "pkg:apk/alpine/busybox@1.37.0-r32"
+      - "pkg:apk/alpine/ssl_client@1.37.0-r32"
+    statement: "BusyBox wget, resuming an FTP download; Vexa runs wget here only for a loopback HTTP health check, without resume. v1.14.1 is the newest release; clears with the next one."
+    expired_at: 2027-01-25
   - id: CVE-2026-38754
     paths:
       - "livekit/livekit-server:*"
     purls:
-      - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
-      - "pkg:apk/alpine/busybox@1.37.0-r31"
-      - "pkg:apk/alpine/ssl_client@1.37.0-r31"
-    statement: "Fixed or replaced by moving to v1.14.1. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:apk/alpine/busybox-binsh@1.37.0-r32"
+      - "pkg:apk/alpine/busybox@1.37.0-r32"
+      - "pkg:apk/alpine/ssl_client@1.37.0-r32"
+    statement: "BusyBox's shell, splitting a crafted string into fields; whether input from outside can reach a script here was not assessed. v1.14.1 is the newest release; clears with the next one."
+    expired_at: 2027-01-25
 
-  # ---- versity/versitygw:v1.11.0 ----
+  # ---- versity/versitygw:v1.12.0 ----
   - id: CVE-2026-97044
     paths:
       - "usr/local/bin/versitygw"
     purls:
-      - "pkg:golang/golang.org/x/net@v0.62.0"
-      - "pkg:golang/stdlib@v1.27.3"
-    statement: "Fixed or replaced by moving to v1.12.0. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:golang/golang.org/x/net@v0.63.0"
+      - "pkg:golang/stdlib@v1.27.4"
+    statement: "Compiled into the upstream binary. The vulnerable functions are linked in, so treat it as reachable. v1.12.0 is the newest release; clears with a release built on Go 1.27.5 and golang.org/x/net 0.64.0."
+    expired_at: 2027-01-18
   - id: CVE-2026-97048
     paths:
       - "usr/local/bin/versitygw"
     purls:
-      - "pkg:golang/stdlib@v1.27.3"
-    statement: "Fixed or replaced by moving to v1.12.0. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:golang/stdlib@v1.27.4"
+    statement: "Compiled into the upstream binary. The vulnerable functions are linked in, so treat it as reachable. v1.12.0 is the newest release; clears with a release built on Go 1.27.5 and golang.org/x/net 0.64.0."
+    expired_at: 2027-01-18
   - id: CVE-2026-97049
     paths:
       - "usr/local/bin/versitygw"
     purls:
-      - "pkg:golang/stdlib@v1.27.3"
-    statement: "Fixed or replaced by moving to v1.12.0. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:golang/stdlib@v1.27.4"
+    statement: "Compiled into the upstream binary. The vulnerable functions are linked in, so treat it as reachable. v1.12.0 is the newest release; clears with a release built on Go 1.27.5 and golang.org/x/net 0.64.0."
+    expired_at: 2027-01-18
   - id: CVE-2026-97050
     paths:
       - "usr/local/bin/versitygw"
     purls:
-      - "pkg:golang/stdlib@v1.27.3"
-    statement: "Fixed or replaced by moving to v1.12.0. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:golang/stdlib@v1.27.4"
+    statement: "Compiled into the upstream binary. The vulnerable functions are linked in, so treat it as reachable. v1.12.0 is the newest release; clears with a release built on Go 1.27.5 and golang.org/x/net 0.64.0."
+    expired_at: 2027-01-18
   - id: CVE-2026-97053
     paths:
       - "usr/local/bin/versitygw"
     purls:
-      - "pkg:golang/stdlib@v1.27.3"
-    statement: "Fixed or replaced by moving to v1.12.0. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-107494
-    paths:
-      - "versity/versitygw:*"
-    purls:
-      - "pkg:apk/alpine/libcrypto3@3.5.9-r0"
-      - "pkg:apk/alpine/libssl3@3.5.9-r0"
-    statement: "Fixed or replaced by moving to v1.12.0. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-124709
-    paths:
-      - "versity/versitygw:*"
-    purls:
-      - "pkg:apk/alpine/libcrypto3@3.5.9-r0"
-      - "pkg:apk/alpine/libssl3@3.5.9-r0"
-    statement: "Fixed or replaced by moving to v1.12.0. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:golang/stdlib@v1.27.4"
+    statement: "Compiled into the upstream binary. The vulnerable functions are linked in, so treat it as reachable. v1.12.0 is the newest release; clears with a release built on Go 1.27.5 and golang.org/x/net 0.64.0."
+    expired_at: 2027-01-18
   - id: CVE-2026-124747
     paths:
       - "versity/versitygw:*"
     purls:
-      - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
-      - "pkg:apk/alpine/busybox@1.37.0-r31"
-      - "pkg:apk/alpine/ssl_client@1.37.0-r31"
-    statement: "Fixed or replaced by moving to v1.12.0. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-140044
-    paths:
-      - "versity/versitygw:*"
-    purls:
-      - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
-      - "pkg:apk/alpine/busybox@1.37.0-r31"
-      - "pkg:apk/alpine/ssl_client@1.37.0-r31"
-    statement: "Fixed or replaced by moving to v1.12.0. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-38754
-    paths:
-      - "versity/versitygw:*"
-    purls:
-      - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
-      - "pkg:apk/alpine/busybox@1.37.0-r31"
-      - "pkg:apk/alpine/ssl_client@1.37.0-r31"
-    statement: "Fixed or replaced by moving to v1.12.0. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
+      - "pkg:apk/alpine/busybox-binsh@1.38.0-r9"
+      - "pkg:apk/alpine/busybox@1.38.0-r9"
+      - "pkg:apk/alpine/ssl_client@1.38.0-r9"
+    statement: "BusyBox wget, resuming an FTP download; Vexa runs wget here only for a loopback HTTP health check, without resume. v1.12.0 is the newest release; clears with the next one."
+    expired_at: 2027-01-18
 
   # ---- edoburu/pgbouncer:latest ----
   - id: CVE-2026-107494
@@ -1365,71 +1285,3 @@ vulnerabilities:
       - "pkg:apk/alpine/ssl_client@1.37.0-r31"
     statement: "BusyBox's shell, splitting a crafted string into fields; whether input from outside can reach a script here was not assessed. The pin is the tag's current build; clears when Docker rebuilds it on a newer Alpine 3.24."
     expired_at: 2027-01-18
-
-  # ---- python:3.10-slim ----
-  - id: CVE-2026-107494
-    paths:
-      - "python:*"
-    purls:
-      - "pkg:deb/debian/libssl3t64@3.5.7-1~deb13u3"
-      - "pkg:deb/debian/openssl-provider-legacy@3.5.7-1~deb13u3"
-      - "pkg:deb/debian/openssl@3.5.7-1~deb13u3"
-    statement: "End-of-life base that is no longer rebuilt; replaced by python:3.12-slim. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-109518
-    paths:
-      - "python:*"
-    purls:
-      - "pkg:deb/debian/apt@3.0.3"
-      - "pkg:deb/debian/libapt-pkg7.0@3.0.3"
-    statement: "End-of-life base that is no longer rebuilt; replaced by python:3.12-slim. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-124709
-    paths:
-      - "python:*"
-    purls:
-      - "pkg:deb/debian/libssl3t64@3.5.7-1~deb13u3"
-      - "pkg:deb/debian/openssl-provider-legacy@3.5.7-1~deb13u3"
-      - "pkg:deb/debian/openssl@3.5.7-1~deb13u3"
-    statement: "End-of-life base that is no longer rebuilt; replaced by python:3.12-slim. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-124851
-    paths:
-      - "python:*"
-    purls:
-      - "pkg:deb/debian/libzstd1@1.5.7+dfsg-1"
-    statement: "End-of-life base that is no longer rebuilt; replaced by python:3.12-slim. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-136270
-    paths:
-      - "python:*"
-    purls:
-      - "pkg:deb/debian/libc-bin@2.41-12+deb13u4"
-      - "pkg:deb/debian/libc6@2.41-12+deb13u4"
-    statement: "End-of-life base that is no longer rebuilt; replaced by python:3.12-slim. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-150246
-    paths:
-      - "python:*"
-    purls:
-      - "pkg:deb/debian/login.defs@4.17.4-2"
-      - "pkg:deb/debian/passwd@4.17.4-2"
-    statement: "End-of-life base that is no longer rebuilt; replaced by python:3.12-slim. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-85091
-    paths:
-      - "python:*"
-    purls:
-      - "pkg:deb/debian/zlib1g@1.3.dfsg+really1.3.1-1+b1"
-    statement: "End-of-life base that is no longer rebuilt; replaced by python:3.12-slim. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-23949
-    purls:
-      - "pkg:pypi/jaraco.context@5.3.0"
-    statement: "End-of-life base that is no longer rebuilt; replaced by python:3.12-slim. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
-  - id: CVE-2026-24049
-    purls:
-      - "pkg:pypi/wheel@0.45.1"
-    statement: "End-of-life base that is no longer rebuilt; replaced by python:3.12-slim. Held only until the pin moves, which is a separate pull request for hivecommons/hive#28758; delete this entry with that move."
-    expired_at: 2027-01-11
