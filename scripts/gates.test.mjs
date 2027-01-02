@@ -148,6 +148,16 @@ function withEdited(relPath, find, repl, fn) {
   try { return fn(); } finally { writeFileSync(abs, orig); }
 }
 
+// Deletes a file for the duration of fn — the missing-watch-list fixture: the gate must RED on
+// the watched file's absence, not silently skip every check keyed on it (a skip would disarm the
+// drift check exactly the way the gate exists to prevent).
+function withDeleted(relPath, fn) {
+  const abs = join(ROOT, relPath);
+  const orig = readFileSync(abs, "utf8");
+  rmSync(abs);
+  try { return fn(); } finally { writeFileSync(abs, orig); }
+}
+
 
 // ── gate:config-contract check 6 — the shared lite entrypoint (F130) ────────────────────────────
 // Checks 3 and 4 walk compose, helm and the supervisord program env in BOTH directions.
@@ -336,8 +346,9 @@ test("image-licenses RED: an undeclared Dockerfile FROM pin reds", () => {
 // ── the model-weight half of the supply chain: HF fetches pinned by commit ─────────────────────
 // The quorum overlays and the pyannote sources are outside the tracked-Dockerfile scan, so
 // these plants prove the dedicated checks fire: a mutable-ref bake, a pin that never reaches
-// the fetch, a bake/runtime revision drift, an SBOM that names a mutable ref again, a bake
-// whose bytes or exit code escape verification, and a pin the service cannot scope to the
+// the fetch, a bake/runtime revision drift, an SBOM that stops deriving its pin from the
+// loader, a bake whose bytes or exit code escape verification, a checksum table the verifier
+// ignores, a watched file that goes missing, and a pin the service cannot scope to the
 // model it was baked for.
 const CPU_OVERLAY = ".github/quorum/transcription-cpu.overlay.Dockerfile";
 const SEGMENTER_TS = "core/meetings/modules/mixed-pipeline/src/pyannote-segmenter.ts";
@@ -358,6 +369,13 @@ test("image-licenses RED: a revision pin that never reaches download_model reds"
     () => runGate("image-licenses"));
   assert.equal(r.green, false, "the pin sat in an ARG while the fetch stayed unpinned");
   assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: download_model does not pass revision=MODEL_REVISION/);
+});
+
+test("image-licenses RED: a bake whose model.bin escapes sha256sum -c reds", () => {
+  const r = withEdited(CPU_OVERLAY, 'echo "${MODEL_BIN_SHA256}  ${p}/model.bin" | sha256sum -c -',
+    'echo "bake skipped byte verification"', () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a bake that never verifies the downloaded bytes passed the gate");
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: the baked model\.bin is not piped through sha256sum -c/);
 });
 
 test("image-licenses RED: a bake pin the container does not carry to its runtime reds", () => {
@@ -381,10 +399,10 @@ test("image-licenses RED: the bake and the runtime cold-fetch pinning different 
   assert.match(r.out, /warm-hf-cache\.mjs: MODEL_REVISION [0-9a-f]{40} != PYANNOTE_MODEL_REVISION [0-9a-f]{40}/);
 });
 
-test("image-licenses RED: the SBOM naming the model at a mutable ref reds", () => {
-  const r = withEdited(SBOM_MJS, `version: "${PYANNOTE_SHA}"`, 'version: "main"', () => runGate("image-licenses"));
+test("image-licenses RED: the SBOM that stops deriving its pin from the loader reds", () => {
+  const r = withEdited(SBOM_MJS, "version: PYANNOTE_REVISION", 'version: "main"', () => runGate("image-licenses"));
   assert.equal(r.green, false, "the SBOM stopped naming the exact baked weights");
-  assert.match(r.out, /sbom\.mjs: BAKED_MODEL version must be the pinned commit/);
+  assert.match(r.out, /sbom\.mjs: BAKED_MODEL version\/purl must be read from the loader/);
 });
 
 test("image-licenses RED: the transcription runtime ignoring the baked revision reds", () => {
@@ -415,6 +433,13 @@ test("image-licenses RED: a bake that verifies no file checksums reds", () => {
   assert.match(r.out, /warm-hf-cache\.mjs: the bake verifies no file checksums/);
 });
 
+test("image-licenses RED: a checksum table the verifier never consults reds", () => {
+  const r = withEdited(WARM_MJS, "const expected = MODEL_FILE_SHA256[rel];", "const expected = undefined;",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a table recorded while the verifier ignores it passed the gate");
+  assert.match(r.out, /warm-hf-cache\.mjs: MODEL_FILE_SHA256 is recorded but never consulted/);
+});
+
 test("image-licenses RED: a checksum table that skips the metadata files reds", () => {
   const r = withEdited(WARM_MJS, "  'config.json': '5a4c6bb4f49f1b47c9bd398aac78b8cd4a9f30a0ff91b5c2dc68d05e13e160cf',\n", "",
     () => runGate("image-licenses"));
@@ -435,6 +460,12 @@ test("image-licenses RED: a license manifest that records the mutable ref reds",
     () => runGate("image-licenses"));
   assert.equal(r.green, false, "a manifest that disagrees with the SBOM's pin passed the gate");
   assert.match(r.out, /THIRD_PARTY_LICENSES\.md: does not record the pyannote pin/);
+});
+
+test("image-licenses RED: a missing watch-list file reds instead of disarming the gate", () => {
+  const r = withDeleted(SEGMENTER_TS, () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a deleted segmenter silently disarmed every check keyed on its pin");
+  assert.match(r.out, /pyannote-segmenter\.ts: missing or unreadable/);
 });
 
 // ── S75: the pinned list is discovered, not listed ──────────────────────────────────────────────

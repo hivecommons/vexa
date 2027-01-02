@@ -739,7 +739,8 @@ function gateImageLicenses() {
   //      40-hex commit, the bakes must checksum the bytes they bake (the pyannote bake every
   //      file in the snapshot, not just the weights), the loads ask for the revision they baked
   //      scoped to the model it was pinned for, and every surface that names the pyannote
-  //      revision must name the SAME one.
+  //      revision must name the SAME one — the SBOM by reading it from the loader, and a
+  //      watched file that goes missing or unreadable reds rather than disarming the checks.
   bad.push(...huggingFaceModelPins(ROOT));
 
   // (6) …and the terminal's npm lock, which every terminal image installs from (`npm ci`), carries
@@ -823,7 +824,19 @@ export function dockerfileSupplyChain(root) {
 // the quorum overlays (not `Dockerfile*`-named) and the TS/mjs/Python sources that fetch.
 export function huggingFaceModelPins(root) {
   const errs = [];
-  const read = (f) => (existsSync(join(root, f)) ? readFileSync(join(root, f), "utf8") : null);
+  // A fixed watch list, not a discovery scan: every file this gate checks it checks BY NAME, so a
+  // missing or unreadable one is itself a red finding — skipping it would silently disarm the
+  // drift check below and every per-file check keyed on its pin, which is exactly the failure
+  // this gate exists to make loud. (The Dockerfile sweep at the end discovers its files from the
+  // tracked set; an unreadable file there reds through the same read.)
+  const read = (f) => {
+    try {
+      return readFileSync(join(root, f), "utf8");
+    } catch {
+      errs.push(`${f}: missing or unreadable — the gate cannot check the pins it watches there, and skipping it would silently disarm the drift check`);
+      return null;
+    }
+  };
 
   // The whisper bakes: both overlays must fetch at a pinned revision AND verify model.bin.
   for (const f of [".github/quorum/transcription-cpu.overlay.Dockerfile", ".github/quorum/transcription-gpu.overlay.Dockerfile"]) {
@@ -873,6 +886,12 @@ export function huggingFaceModelPins(root) {
     // pins a file only transitively (by its place in the tree), the table pins the bytes.
     if (!/MODEL_FILE_SHA256 = \{[\s\S]*[0-9a-f]{64}/.test(warm))
       errs.push(`${WARM}: the bake verifies no file checksums — MODEL_FILE_SHA256 is absent or records no digest`);
+    // The table must also be CONSUMED, not merely recorded: the verifier looks every cached file
+    // up in it and fails the bake on a mismatch. A table that sits beside a verifier which
+    // ignores it pins nothing — the presence check above would stay green while unverified bytes
+    // ship.
+    else if (!/MODEL_FILE_SHA256\[/.test(warm))
+      errs.push(`${WARM}: MODEL_FILE_SHA256 is recorded but never consulted — the verifier must compare every cached file's digest against the table, or the digests pin nothing`);
     // The metadata files a load caches beside the weights (config.json, preprocessor_config.json)
     // are external bytes too: the table must checksum them, not just the .onnx weights.
     if (!/'config\.json': '[0-9a-f]{64}'/.test(warm))
@@ -880,15 +899,18 @@ export function huggingFaceModelPins(root) {
   }
 
   // The SBOM names the exact weights each image contains — a mutable ref there re-introduces
-  // the ambiguity the pin removes.
+  // the ambiguity the pin removes. The version and purl must be READ from the loader (the
+  // segmenter's PYANNOTE_MODEL_REVISION), not a second hand-maintained copy: a copy can drift
+  // from the pin the bake and the runtime cold-fetch hold — the same drift the check above
+  // holds the bake to.
   const SBOM = "scripts/sbom.mjs";
   const sbom = read(SBOM);
-  if (sbom !== null && pyannoteRev) {
-    const v = sbom.match(/BAKED_MODEL = \{[\s\S]*?version: "([^"]+)"/);
-    if (!v || !/[0-9a-f]{40}/.test(v[1]) || v[1] !== pyannoteRev)
-      errs.push(`${SBOM}: BAKED_MODEL version must be the pinned commit ${pyannoteRev}, not a mutable ref`);
-    if (!sbom.includes(`pyannote-segmentation-3.0@${pyannoteRev}`))
-      errs.push(`${SBOM}: the baked-model purl must name the pinned commit (@${pyannoteRev}), not a mutable ref`);
+  if (sbom !== null) {
+    const derivesFromLoader = /pyannote-segmenter\.ts/.test(sbom)
+      && /version:\s*PYANNOTE_REVISION\b/.test(sbom)
+      && /pyannote-segmentation-3\.0@\$\{PYANNOTE_REVISION\}/.test(sbom);
+    if (!derivesFromLoader)
+      errs.push(`${SBOM}: BAKED_MODEL version/purl must be read from the loader (${SEGMENTER}'s PYANNOTE_MODEL_REVISION), not a mutable ref or a hand-maintained copy that can drift from the pin`);
   }
 
   // The whisper runtime: the service must thread the baked revision into WhisperModel, or the
