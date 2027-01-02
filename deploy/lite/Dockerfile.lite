@@ -31,8 +31,14 @@ ENV PNPM_HOME=/pnpm \
 # The 1.66.1 Playwright base ships Node from the nodejs.org tarball, which has npm but no corepack
 # (the NodeSource Node 22 in the 1.56.0 base bundled it) — the same `corepack: not found` that broke
 # the bot image (quorum-images run 53216672538). Install corepack, pinned, before enabling it; npm
-# verifies the tarball against the registry's integrity signature.
-RUN npm install -g corepack@0.37.0 \
+# verifies the tarball against the registry's integrity signature. The base also runs
+# `npm install -g yarn` ("feature-parity with node.js base images"), and the corepack package ships
+# bin shims for yarn/yarnpkg — npm refuses to overwrite the existing links (EEXIST, quorum-images
+# run 53267737230), so the base's yarn is uninstalled first; `corepack enable` then owns the yarn
+# shims (it replaces whatever sits at those paths).
+RUN npm uninstall -g yarn \
+    && rm -f /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && npm install -g corepack@0.37.0 \
     && corepack enable && corepack prepare pnpm@11.7.0 --activate && pnpm --version
 
 WORKDIR /build
