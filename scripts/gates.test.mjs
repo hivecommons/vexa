@@ -418,6 +418,58 @@ test("image-licenses RED: a uv licence notice without checksum verification reds
   assert.match(r.out, /admin-api\/Dockerfile: uv release binary has no checksum-verified MIT notice beside it/);
 });
 
+// ── the model-weight half of the supply chain: HF fetches pinned by commit ─────────────────────
+// The quorum overlays and the pyannote sources are outside the tracked-Dockerfile scan, so
+// these plants prove the dedicated checks fire: a mutable-ref bake, a pin that never reaches
+// the fetch, a bake/runtime revision drift, and an SBOM that names a mutable ref again.
+const CPU_OVERLAY = ".github/quorum/transcription-cpu.overlay.Dockerfile";
+const SEGMENTER_TS = "core/meetings/modules/mixed-pipeline/src/pyannote-segmenter.ts";
+const WARM_MJS = "core/meetings/services/bot/warm-hf-cache.mjs";
+const SBOM_MJS = "scripts/sbom.mjs";
+const TRANSCRIPTION_MAIN = "core/meetings/services/transcription/src/transcription/main.py";
+const PYANNOTE_SHA = "733a93b6473d019a773298e08cefa686894b1854";
+
+test("image-licenses RED: a whisper bake fetched at a mutable ref reds", () => {
+  const r = withEdited(CPU_OVERLAY, "ARG MODEL_REVISION=536b0662742c02347bc0e980a01041f333bce120",
+    "ARG MODEL_REVISION=main", () => runGate("image-licenses"));
+  assert.equal(r.green, false, "the bake resolved Hugging Face's mutable default ref");
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: no ARG MODEL_REVISION=<40-hex commit>/);
+});
+
+test("image-licenses RED: a revision pin that never reaches download_model reds", () => {
+  const r = withEdited(CPU_OVERLAY, ", revision=os.environ['MODEL_REVISION']", "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "the pin sat in an ARG while the fetch stayed unpinned");
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: download_model does not pass revision=MODEL_REVISION/);
+});
+
+test("image-licenses RED: the pyannote cold-fetch losing its revision reds", () => {
+  const r = withEdited(SEGMENTER_TS, "      revision: PYANNOTE_MODEL_REVISION,\n", "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "from_pretrained fell back to the mutable default ref");
+  assert.match(r.out, /pyannote-segmenter\.ts: every from_pretrained\(PYANNOTE_MODEL_ID\) call must pass revision/);
+});
+
+test("image-licenses RED: the bake and the runtime cold-fetch pinning different commits reds", () => {
+  const r = withEdited(WARM_MJS, `const MODEL_REVISION = '${PYANNOTE_SHA}';`,
+    `const MODEL_REVISION = '733a93b6473d019a773298e08cefa686894b1855';`, () => runGate("image-licenses"));
+  assert.equal(r.green, false, "the warm cache and the runtime resolved different commits");
+  assert.match(r.out, /warm-hf-cache\.mjs: MODEL_REVISION [0-9a-f]{40} != PYANNOTE_MODEL_REVISION [0-9a-f]{40}/);
+});
+
+test("image-licenses RED: the SBOM naming the model at a mutable ref reds", () => {
+  const r = withEdited(SBOM_MJS, `version: "${PYANNOTE_SHA}"`, 'version: "main"', () => runGate("image-licenses"));
+  assert.equal(r.green, false, "the SBOM stopped naming the exact baked weights");
+  assert.match(r.out, /sbom\.mjs: BAKED_MODEL version must be the pinned commit/);
+});
+
+test("image-licenses RED: the transcription runtime ignoring the baked revision reds", () => {
+  const r = withEdited(TRANSCRIPTION_MAIN, 'model_kwargs["revision"] = MODEL_REVISION', "pass",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "WhisperModel loaded without the baked revision");
+  assert.match(r.out, /main\.py: MODEL_REVISION is never threaded into model_kwargs/);
+});
+
 const TERMINAL_DOCKERFILE = "clients/terminal/Dockerfile";
 const TERMINAL_NEXT_CONFIG = "clients/terminal/next.config.ts";
 const SHARP_PRUNE = " && rm -rf node_modules/sharp node_modules/@img";

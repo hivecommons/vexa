@@ -30,6 +30,12 @@ logger = logging.getLogger(__name__)
 # Configuration
 WORKER_ID = os.getenv("WORKER_ID", "1")
 MODEL_SIZE = os.getenv("MODEL_SIZE", "large-v3-turbo")
+# The commit SHA the baked image's model cache was downloaded at. A revision-pinned bake
+# writes snapshots/<sha>/ without a refs/<branch> entry, so resolving the model by its
+# default (mutable) ref would re-download whatever the upstream repo holds that day and
+# fail offline; threading the baked revision through makes the runtime load exactly the
+# bytes the image was built from. Unset keeps the plain size-name resolution.
+MODEL_REVISION = os.getenv("MODEL_REVISION", "").strip() or None
 
 # Device detection: Use environment variable or default to cuda for GPU containers
 # CTranslate2 (used by faster-whisper) will automatically detect and use CUDA if available
@@ -346,6 +352,10 @@ async def startup_event():
             "compute_type": COMPUTE_TYPE,
             "download_root": "/app/models"
         }
+
+        # Load the revision the image baked, not whatever the upstream default ref holds now.
+        if MODEL_REVISION:
+            model_kwargs["revision"] = MODEL_REVISION
         
         # Add CPU threads for CPU mode (optimization from research)
         if DEVICE == "cpu" and CPU_THREADS > 0:
