@@ -42,10 +42,14 @@ with transcription ready. Verify it end-to-end (synthesize speech → transcribe
 make -C deploy/lite stt-smoke        # ✓ local STT transcribes (model=whisper-1 → words)
 ```
 
-Override the model or image for more accuracy: `WHISPER_MODEL=small` (baked into the image, so it
-starts with no download, but is slower on CPU), any other faster-whisper size or Hugging Face repo id
-(fetched on first start), or a GPU image via `WHISPER_IMAGE=...`. (The client sends `model=whisper-1`,
-the OpenAI id; the service accepts it and serves `WHISPER_MODEL`.) The default image is
+Override the model or image for more accuracy: `WHISPER_MODEL=small` (baked into the image at a
+pinned Hugging Face commit, so it starts with no download, but is slower on CPU), any other
+faster-whisper size or Hugging Face repo id (fetched on first start at its moving default ref —
+`make up` clears the image's baked `MODEL_REVISION` for those, since that commit belongs to the
+baked model's repo only, and `WHISPER_REVISION=<commit>` pins one you choose), or a GPU image via
+`WHISPER_IMAGE=...` with `WHISPER_BAKED_MODEL=base.en` (the GPU image bakes `base.en`). The client
+sends `model=whisper-1` (the OpenAI id); the service accepts it and serves `WHISPER_MODEL`. The
+default image is
 `ghcr.io/hivecommons/vexa-transcription-cpu`, built from
 [`core/meetings/services/transcription`](../../core/meetings/services/transcription) by
 `.github/workflows/quorum-images.yml` and pinned by tag and digest. The service caps a CPU worker at

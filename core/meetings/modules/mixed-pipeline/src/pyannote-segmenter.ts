@@ -34,7 +34,16 @@ import { describeOnnxThreads, onnxSessionOptions, resolveOnnxThreads } from './o
 const SAMPLE_RATE = 16_000;
 /** The chosen ORT thread count is logged once per process, not per segmenter. */
 let loggedOnnxThreads = false;
-const PYANNOTE_MODEL_ID = 'onnx-community/pyannote-segmentation-3.0';
+export const PYANNOTE_MODEL_ID = 'onnx-community/pyannote-segmentation-3.0';
+/**
+ * The exact commit of the model repo every load resolves — the image bake
+ * (`core/meetings/services/bot/warm-hf-cache.mjs`), this runtime cold-fetch, and the SBOM
+ * all carry it. `from_pretrained` defaults to the repo's mutable default ref, so without a
+ * pin the same build can bake different weights after the upstream repo moves its ref, and
+ * a cold-fetching pod loads whatever that ref holds on the day. Bump this deliberately, in
+ * lockstep with a model upgrade, together with the SBOM version.
+ */
+export const PYANNOTE_MODEL_REVISION = '733a93b6473d019a773298e08cefa686894b1854';
 const WINDOW_SAMPLES = 10 * SAMPLE_RATE;            // 160_000
 const DEFAULT_INFER_INTERVAL_MS = 500;
 /** Frames per 10s window — the model emits [1, 767, 7]. */
@@ -188,9 +197,12 @@ export class PyannoteSegmenter {
     }
     inst.model = await AutoModel.from_pretrained(PYANNOTE_MODEL_ID, {
       device: 'cpu',
+      revision: PYANNOTE_MODEL_REVISION,
       session_options: onnxSessionOptions(threads),
     });
-    inst.processor = await AutoProcessor.from_pretrained(PYANNOTE_MODEL_ID);
+    inst.processor = await AutoProcessor.from_pretrained(PYANNOTE_MODEL_ID, {
+      revision: PYANNOTE_MODEL_REVISION,
+    });
     return inst;
   }
 

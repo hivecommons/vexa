@@ -75,8 +75,11 @@ make -C deploy/lite stt-smoke   # synthesizes speech in a container, asserts a t
 
 The sidecar runs Vexa's own CPU transcription service, `ghcr.io/hivecommons/vexa-transcription-cpu`
 (built from `core/meetings/services/transcription`), pinned by tag and digest in `deploy/lite/Makefile`
-(`WHISPER_IMAGE`). `WHISPER_MODEL` picks the model: `small` is baked into the image and needs no
-download; any other faster-whisper size or Hugging Face repo id is fetched on first start.
+(`WHISPER_IMAGE`). `WHISPER_MODEL` picks the model: `small` is baked into the image at a pinned
+Hugging Face commit and needs no download; any other faster-whisper size or Hugging Face repo id
+is fetched on first start at its moving default ref — `make up` clears the image's baked
+`MODEL_REVISION` for those models (that commit belongs to `small`'s repo only), and
+`WHISPER_REVISION=<commit>` pins a different model at a commit you choose.
 On CPU the service runs at most two transcriptions at once and answers `503` with `Retry-After`
 beyond that instead of queueing; the bot backs off and retries. With more than one meeting at a
 time, short transcript stalls are this cap working, not an outage. The cap is the service's
