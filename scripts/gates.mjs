@@ -877,6 +877,24 @@ export function modelRevisionPins(root) {
       errs.push(`${STT_MAIN}: does not pass the pinned revision to WhisperModel — an image baked at a pinned commit would load the repo's mutable ref instead`);
   } catch { /* the service file is optional for this gate */ }
 
+  // 4. a Dockerfile that bakes via warm-hf-cache.mjs must let the script's exit code govern the
+  //    RUN. The script owns the restricted-network story itself (WARM retries, then a loud warn and
+  //    exit 0 — the bot cold-fetches the pinned commit on first use), so a shell fallback after the
+  //    invocation (`|| echo …`, `| cat`, `; true`) swallows only the FATAL exits: the
+  //    checksum-mismatch that says the cached bytes are not the pinned commit's weights, and the
+  //    offline load failure. The bake would then look successful while wrong-bytes weights ship.
+  for (const f of trackedFiles(root).filter(isDockerfile)) {
+    let text;
+    try { text = read(f); } catch { continue; }
+    for (const line of text.replace(/\\\r?\n/g, " ").split(/\r?\n/)) {
+      const run = line.match(/^\s*RUN\s+(.*)$/i);
+      if (!run || !run[1].includes("warm-hf-cache.mjs")) continue;
+      const tail = run[1].slice(run[1].indexOf("warm-hf-cache.mjs") + "warm-hf-cache.mjs".length);
+      if (/[|;]/.test(tail))
+        errs.push(`${f}: swallows warm-hf-cache.mjs's exit with "${tail.trim()}" — the script already degrades to exit 0 when HuggingFace is unreachable, so the fallback only disarms the checksum-mismatch fatal and wrong-bytes weights ship`);
+    }
+  }
+
   return errs;
 }
 

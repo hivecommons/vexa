@@ -392,6 +392,14 @@ test("image-licenses RED: a bake that verifies no file checksums reds", () => {
   assert.match(r.out, /warm-hf-cache\.mjs: the bake verifies no file checksums/);
 });
 
+test("image-licenses RED: a Dockerfile that swallows the bake's fatal exit reds", () => {
+  const r = withEdited(LITE, /RUN cd \/build && node core\/meetings\/services\/bot\/warm-hf-cache\.mjs$/m,
+    'RUN cd /build && node core/meetings/services/bot/warm-hf-cache.mjs || echo "[bot-builder] HF cache warm skipped"',
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a bake whose checksum-mismatch fatal is swallowed passed the gate");
+  assert.match(r.out, /Dockerfile\.lite: swallows warm-hf-cache\.mjs's exit/);
+});
+
 test("image-licenses RED: a transcription service that loads without its baked pin reds", () => {
   const r = withEdited(STT_MAIN, '            model_kwargs["revision"] = MODEL_REVISION\n', "",
     () => runGate("image-licenses"));

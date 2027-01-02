@@ -44,10 +44,15 @@ RUN pnpm --filter "@vexa/capture-codec" --filter "@vexa/gmeet-capture" --filter 
 RUN pnpm --filter "@vexa/bot..." run build
 RUN test -f /build/core/meetings/services/bot/dist/index.js \
  && test -s /build/core/meetings/services/bot/dist/browser-utils.global.js
-# Mixed-lane (Zoom/Teams) diarization model — best-effort; the gmeet lane never loads it, so a
-# restricted-network build still succeeds (the lane simply downloads on first use if reachable).
+# Mixed-lane (Zoom/Teams) diarization model — baked at the pinned commit, every cached .onnx
+# verified against warm-hf-cache.mjs's MODEL_FILE_SHA256. The script owns the restricted-network
+# story itself: it retries, then degrades to a loud warn + exit 0 (the gmeet lane never loads the
+# model; the mixed lane cold-fetches on first use if reachable), so its exit code governs this RUN
+# bare, exactly as the bot image's builder does. A shell fallback (`|| echo …`) would swallow only
+# the fatal exits — and the checksum-mismatch fatal is what stops wrong-bytes weights from baking
+# into vexa-lite.
 ENV VEXA_HF_CACHE=/opt/hf-cache
-RUN cd /build && node core/meetings/services/bot/warm-hf-cache.mjs || echo "[bot-builder] HF cache warm skipped"
+RUN cd /build && node core/meetings/services/bot/warm-hf-cache.mjs
 
 # -----------------------------------------------------------------------------
 # Stage 2b: terminal-builder — the agent-domain workbench (clients/terminal). A Next.js app run
