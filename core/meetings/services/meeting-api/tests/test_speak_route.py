@@ -30,6 +30,7 @@ from meeting_api.lifecycle.speak_router import (
     MAX_SPEAK_CHARS,
     SPEAK_POSTS_PER_WINDOW,
     SPEAK_RATE_PREFIX,
+    SPEAK_WINDOW_SEC,
     build_speak_router,
 )
 from meeting_api.lifecycle.stop_router import InMemoryCommandPublisher
@@ -72,9 +73,10 @@ class _DeafBus(InMemoryCommandPublisher):
         return 0
 
 
-def _app(publisher=None):
+def _app(publisher=None, speak_rate_limit=None):
     repo, pub = InMemoryMeetingRepo(), publisher or _ListeningBus()
-    return TestClient(create_app(meeting_repo=repo, command_publisher=pub)), repo, pub
+    return TestClient(create_app(meeting_repo=repo, command_publisher=pub,
+                                 speak_rate_limit=speak_rate_limit)), repo, pub
 
 
 def _seed(repo, *, status="active", voice=True, native=NATIVE):
@@ -207,8 +209,22 @@ def test_post_speak_without_identity_is_401():
     assert pub.published == []
 
 
+class _Clock:
+    def __init__(self, t: float) -> None:
+        self.t = t
+
+    def __call__(self) -> float:
+        return self.t
+
+
 def test_post_speak_past_the_window_is_429_with_retry_after():
-    client, repo, pub = _app()
+    # The route's counter buckets by the wall clock, and a fixed window can turn between the first
+    # line and the "one too many" one — which would land in a fresh window and answer 200. The
+    # counter is injected with a frozen clock, so all SPEAK_POSTS_PER_WINDOW + 1 lines land in ONE
+    # window by construction (the chat route's test does the same).
+    client, repo, pub = _app(speak_rate_limit=ChatRateLimit(
+        limit=SPEAK_POSTS_PER_WINDOW, window=SPEAK_WINDOW_SEC,
+        prefix=SPEAK_RATE_PREFIX, clock=_Clock(500.0)))
     _seed(repo)
     for i in range(SPEAK_POSTS_PER_WINDOW):
         assert client.post(URL, headers=H, json={"text": f"line {i}"}).status_code == 200
