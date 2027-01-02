@@ -82,3 +82,19 @@ test("an image compose and Helm both run is the same reference on both", () => {
     assert.equal(ref, compose.get(nameOf(ref)), `${where} runs ${ref}; compose runs ${compose.get(nameOf(ref))}`);
   }
 });
+
+// The transcription CUDA base is the one FROM fed by an ARG — the cutover flag
+// (.github/workflows/quorum-transcription-cuda12.yml builds the candidate against another pin).
+// If the ARG is renamed, moved below the FROM, or its default stops matching what
+// pinned-images.mjs substitutes, the base silently leaves the CVE-scanned and licence-audited
+// set while still being (a variant of) what the image builds from.
+test("the transcription CUDA base rides the Dockerfile's ARG and stays a checked pin", () => {
+  const dockerfile = readFileSync(join(ROOT, "core/meetings/services/transcription/Dockerfile"), "utf8");
+  const arg = dockerfile.match(/^ARG CUDA_BASE=(.+)$/m);
+  assert.ok(arg, "no ARG CUDA_BASE=<pin> line in the transcription Dockerfile");
+  assert.match(arg[1], PINNED, "the CUDA base ARG default is not a name:tag@sha256 pin");
+  const entry = PINS.get("nvidia/cuda");
+  assert.ok(entry, "nvidia/cuda left the pinned-image set entirely");
+  assert.ok(entry.refs.has(arg[1]),
+    `pinned-images.mjs reads ${JSON.stringify([...entry.refs])} from the transcription Dockerfile, not the ARG default ${arg[1]}`);
+});

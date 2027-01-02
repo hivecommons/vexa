@@ -1,0 +1,169 @@
+# quorum-transcription-cuda12 (workflow name: transcription-cuda12): build the GPU transcription
+# image from the CANDIDATE CUDA 12.9.2 base — the default-off half of moving off
+# nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04, whose pinned tag is not rebuilt and keeps 20
+# HIGH Ubuntu findings under expiring scan exceptions (security/known-advisories.md, the
+# "nvidia/cuda" section). The move itself, its GPU-host verification and its rollback are
+# runbooks/transcription-cuda12-cutover.md.
+#
+#   pull_request (paths below): build the candidate and smoke-check it on the CPU runner — the
+#     image builds, and the CUDA libraries CTranslate2 dlopens at CUDA init resolve from the new
+#     base. No push: a pull request publishes nothing.
+#   push to main (same paths) and workflow_dispatch: the same build, published as
+#     ghcr.io/hivecommons/vexa-transcription-gpu:cuda12-candidate — the tag the runbook's
+#     GPU-host verification pulls. Nothing deploys that tag: deployments keep building from the
+#     Dockerfile's own ARG CUDA_BASE default, which stays the 12.3.2 pin until the cutover.
+#
+# Trivy runs here NON-enforcing (exit-code 0): CUDA bases are snapshots and the candidate is
+# expected to carry findings, like the 12.3.2 one does; this run's log and step summary are the
+# evidence the cutover decision reads. The enforcing scan of pinned images stays
+# quorum-image-cve-scan.yml's — the candidate base rides a build arg, not a deploy surface, so
+# scripts/pinned-images.mjs does not list it (it lists the ARG default).
+#
+# The file name must start with quorum-: the daily upstream sync disables every other workflow
+# (see .github/quorum/disable-upstream-workflows.sh).
+name: transcription-cuda12
+
+on:
+  pull_request:
+    paths:
+      - "core/meetings/services/transcription/Dockerfile"
+      - "core/meetings/services/transcription/pyproject.toml"
+      - "core/meetings/services/transcription/uv.lock"
+      - ".github/quorum/transcription-gpu.overlay.Dockerfile"
+      - ".github/workflows/quorum-transcription-cuda12.yml"
+  push:
+    branches: [main]
+    paths:
+      - "core/meetings/services/transcription/Dockerfile"
+      - "core/meetings/services/transcription/pyproject.toml"
+      - "core/meetings/services/transcription/uv.lock"
+      - ".github/quorum/transcription-gpu.overlay.Dockerfile"
+      - ".github/workflows/quorum-transcription-cuda12.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: transcription-cuda12-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE_NS: ghcr.io/hivecommons
+  # The candidate base, pinned by digest like every third-party image: 12.9.2-cudnn-runtime's
+  # current build (CUDA 12.9.79 runtime/cublas, cuDNN 9.10.2 — the same cuDNN major the image
+  # already runs). Bump it on purpose, never implicitly.
+  CUDA12_BASE: nvidia/cuda:12.9.2-cudnn-runtime-ubuntu22.04@sha256:43bf3575d247027db9fa362721f1fcd9286dc8acefbbb337397523d8b10ed6fd
+  # The same realtime model quorum-images.yml bakes into the GPU image (base.en, float16 on the A10).
+  TRANSCRIPTION_GPU_MODEL_SIZE: base.en
+
+jobs:
+  build:
+    permissions:
+      contents: read
+      # Read-only on pull requests: the push steps below are the only ones that write, and they
+      # do not run there (a pull request publishes nothing).
+      packages: write
+    runs-on: ubuntu-24.04
+    # The CUDA base is a multi-GB image and the build adds the uv venv and the baked model; the
+    # two Trivy scans each need up to 20m (the Playwright base taught quorum-image-cve-scan that
+    # lesson). Above that, room for checkout and the free-disk step.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free runner disk (large image)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+      # The same composed Dockerfile quorum-images.yml builds: the brick's Dockerfile with the
+      # GPU overlay that bakes the realtime model, so the candidate differs from the published
+      # image in exactly one input — CUDA_BASE.
+      - name: Compose the GPU transcription Dockerfile
+        run: |
+          cat core/meetings/services/transcription/Dockerfile \
+              .github/quorum/transcription-gpu.overlay.Dockerfile \
+              > "$RUNNER_TEMP/transcription-gpu-cuda12.Dockerfile"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the candidate image (loaded, not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ runner.temp }}/transcription-gpu-cuda12.Dockerfile
+          platforms: linux/amd64
+          provenance: false
+          load: true
+          tags: ${{ env.IMAGE_NS }}/vexa-transcription-gpu:cuda12-candidate
+          build-args: |
+            CUDA_BASE=${{ env.CUDA12_BASE }}
+            MODEL_SIZE=${{ env.TRANSCRIPTION_GPU_MODEL_SIZE }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/hivecommons/vexa
+            org.opencontainers.image.revision=${{ github.sha }}
+      # The CPU-runner half of "the image builds, and ctranslate2 loads its CUDA and cuDNN
+      # libraries from the new base": the extension imports (its own NEEDED list is CPU-only),
+      # and every library the CUDA path asks the base for loads by soname. CTranslate2 4.8.0
+      # statically links cudart and dlopens libcublas.so.12, libcuda.so.1 and libnccl.so.2 at
+      # CUDA init (checked against the wheel's libctranslate2); libcuda.so.1 is the DRIVER,
+      # mounted by the nvidia container toolkit on a GPU host, so it is absent here by design
+      # and the GPU leg of the verification is the runbook's. libcudnn.so.9 is checked because
+      # the base ships it and the cutover question names it, though ctranslate2 does not use it.
+      - name: Smoke — ctranslate2 imports and its CUDA libraries resolve from the new base
+        run: |
+          set -euo pipefail
+          img="$IMAGE_NS/vexa-transcription-gpu:cuda12-candidate"
+          docker run --rm "$img" python -c 'import ctranslate2; print("ctranslate2", ctranslate2.__version__)'
+          docker run --rm "$img" python -c '
+          import ctypes
+          for lib in ("libcublas.so.12", "libcublasLt.so.12", "libnccl.so.2", "libcudnn.so.9"):
+              ctypes.CDLL(lib)
+              print("loaded", lib)
+          '
+      # Evidence for the cutover decision, not a gate: same severity and ignore-unfixed settings
+      # as quorum-image-cve-scan.yml, so the counts are comparable, but exit-code 0 — the
+      # candidate base is expected to carry findings (the 12.3.2 one carries 20).
+      - name: Scan the candidate base (evidence, non-enforcing)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.CUDA12_BASE }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+          timeout: 20m
+      - name: Scan the built candidate image (evidence, non-enforcing)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NS }}/vexa-transcription-gpu:cuda12-candidate
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+          timeout: 20m
+      - name: Log in to ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the candidate tag
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          ref="$IMAGE_NS/vexa-transcription-gpu:cuda12-candidate"
+          docker push "$ref"
+          # The registry can answer "not found" for a tag it has only just accepted.
+          for attempt in 1 2 3; do
+            if manifest="$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest}}')"; then break; fi
+            if [ "$attempt" -eq 3 ]; then echo "::error ::$ref not readable after $attempt attempts"; exit 1; fi
+            sleep $((attempt * 5))
+          done
+          digest="$(jq -r .digest <<<"$manifest")"
+          {
+            echo "## transcription-cuda12 candidate"
+            echo
+            echo "Base: \`$CUDA12_BASE\`"
+            echo "Candidate: \`$ref@$digest\` — the tag the GPU-host verification pulls"
+            echo "(runbooks/transcription-cuda12-cutover.md). Nothing deploys it: the Dockerfile's"
+            echo "own \`ARG CUDA_BASE\` default stays the 12.3.2 pin until the cutover."
+          } >> "$GITHUB_STEP_SUMMARY"
