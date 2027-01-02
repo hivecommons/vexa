@@ -2,7 +2,15 @@
 # Transcription worker (GPU) — faster-whisper / CTranslate2 on CUDA. CTranslate2 ships its own
 # CUDA support (no PyTorch); the cuda-cudnn runtime base provides the libs. Build context is the
 # carve root (compose `context: ../..`) to match the other core services.
-FROM nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04@sha256:fa44193567d1908f7ca1f3abf8623ce9c63bc8cba7bcfdb32702eb04d326f7a8
+#
+# The base is one ARG so moving to a newer CUDA 12 base is a one-line default change: every
+# default build (quorum-images.yml, deploy/transcription) keeps this pin until it is flipped,
+# and the candidate build against a newer pinned base lives in
+# .github/workflows/quorum-transcription-cuda12.yml with its verification and rollback in
+# runbooks/transcription-cuda12-cutover.md. scripts/pinned-images.mjs reads the ARG default,
+# so the CVE scan and the licence audit follow whatever this line names.
+ARG CUDA_BASE=nvidia/cuda:12.3.2-cudnn9-runtime-ubuntu22.04@sha256:fa44193567d1908f7ca1f3abf8623ce9c63bc8cba7bcfdb32702eb04d326f7a8
+FROM ${CUDA_BASE}
 
 ENV DEBIAN_FRONTEND=noninteractive \
     UV_LINK_MODE=copy \

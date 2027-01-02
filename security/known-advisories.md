@@ -135,7 +135,10 @@ are fixed only in 8. They clear when Node 22 bundles a fixed npm, or at the move
 Base of the GPU transcription image. 20 findings in Ubuntu's OpenSSL, GnuPG, `apt` and glibc, expires 2027-01-25.
 
 The tag is not rebuilt, so the base keeps them. The Dockerfile upgrades the Ubuntu packages, and the image built from
-it (`vexa-transcription-gpu`) scans clean. Newer CUDA 12 bases exist; moving to one needs a test on a GPU, tracked in
+it (`vexa-transcription-gpu`) scans clean. The candidate move to a newer CUDA 12 base is prepared and default-off —
+the base rides the Dockerfile's `CUDA_BASE` arg, [`quorum-transcription-cuda12.yml`](../.github/workflows/quorum-transcription-cuda12.yml)
+builds the candidate image, and [`runbooks/transcription-cuda12-cutover.md`](../runbooks/transcription-cuda12-cutover.md)
+carries the GPU-host test, the per-host driver check and the rollback — tracked in
 [hive#28810](https://github.com/hivecommons/hive/issues/28810).
 
 ### `mcr.microsoft.com/playwright:v1.66.1-noble`
