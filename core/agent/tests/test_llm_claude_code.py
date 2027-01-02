@@ -475,7 +475,7 @@ def test_the_worker_images_turn_hooks_off_and_run_a_supported_node():
     """Both images that run Claude Code carry a managed settings file with disableAllHooks and the
     CLI's non-essential traffic (telemetry, error reports, update checks) off (the managed scope is
     read whatever `--setting-sources` says), and the worker image installs the Node
-    major the pinned CLI declares (`engines.node >= 22`). Lite's base image already ships Node 22."""
+    major the pinned CLI declares (`engines.node >= 22`). Lite's base image already ships Node 26."""
     worker = (REPO / "core" / "agent" / "worker" / "Dockerfile").read_text()
     lite = (REPO / "deploy" / "lite" / "Dockerfile.lite").read_text()
     for text in (worker, lite):
