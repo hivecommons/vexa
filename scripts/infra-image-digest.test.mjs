@@ -1,6 +1,6 @@
 // Third-party images are pinned by digest, tag kept for reading, on every deploy surface — and one
 // tag means one set of bytes wherever it appears.
-// Run: node --test scripts/infra-image-digest.test.mjs   (CI: the gates.yml `static` job)
+// Run: node --test scripts/infra-image-digest.test.mjs
 //
 // A tag such as `postgres:17-alpine` moves whenever its publisher pushes; the digest is the bytes a
 // release was validated on. The set checked is scripts/pinned-images.mjs, the list CVE scanning and
@@ -81,4 +81,20 @@ test("an image compose and Helm both run is the same reference on both", () => {
     if (!compose.has(nameOf(ref))) continue;
     assert.equal(ref, compose.get(nameOf(ref)), `${where} runs ${ref}; compose runs ${compose.get(nameOf(ref))}`);
   }
+});
+
+// The transcription CUDA base is the one FROM fed by an ARG — the cutover flag
+// (.github/workflows/quorum-transcription-cuda12.yml builds the candidate against another pin).
+// If the ARG is renamed, moved below the FROM, or its default stops matching what
+// pinned-images.mjs substitutes, the base silently leaves the CVE-scanned and licence-audited
+// set while still being (a variant of) what the image builds from.
+test("the transcription CUDA base rides the Dockerfile's ARG and stays a checked pin", () => {
+  const dockerfile = readFileSync(join(ROOT, "core/meetings/services/transcription/Dockerfile"), "utf8");
+  const arg = dockerfile.match(/^ARG CUDA_BASE=(.+)$/m);
+  assert.ok(arg, "no ARG CUDA_BASE=<pin> line in the transcription Dockerfile");
+  assert.match(arg[1], PINNED, "the CUDA base ARG default is not a name:tag@sha256 pin");
+  const entry = PINS.get("nvidia/cuda");
+  assert.ok(entry, "nvidia/cuda left the pinned-image set entirely");
+  assert.ok(entry.refs.has(arg[1]),
+    `pinned-images.mjs reads ${JSON.stringify([...entry.refs])} from the transcription Dockerfile, not the ARG default ${arg[1]}`);
 });
