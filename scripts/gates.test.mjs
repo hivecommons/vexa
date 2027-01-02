@@ -407,6 +407,34 @@ test("image-licenses RED: a transcription service that loads without its baked p
   assert.match(r.out, /main\.py: does not pass the pinned revision to WhisperModel/);
 });
 
+test("image-licenses RED: a pin the service cannot scope to the baked model reds", () => {
+  const r = withEdited(STT_MAIN, 'MODEL_BAKED_SIZE = os.getenv("MODEL_BAKED_SIZE")', "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a service that cannot tell an override from the baked model passed the gate");
+  assert.match(r.out, /main\.py: does not read MODEL_BAKED_SIZE/);
+});
+
+test("image-licenses RED: an overlay that does not thread the baked model's size reds", () => {
+  const r = withEdited(CPU_OVERLAY, "    MODEL_BAKED_SIZE=${MODEL_SIZE} \\\n", "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a pin without the model it belongs to passed the gate");
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: does not ENV MODEL_BAKED_SIZE/);
+});
+
+test("image-licenses RED: a checksum table that skips the metadata files reds", () => {
+  const r = withEdited(WARM, "  'config.json': '5a4c6bb4f49f1b47c9bd398aac78b8cd4a9f30a0ff91b5c2dc68d05e13e160cf',\n", "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a table that verifies only the weights passed the gate");
+  assert.match(r.out, /warm-hf-cache\.mjs: MODEL_FILE_SHA256 pins only the weights/);
+});
+
+test("image-licenses RED: a license manifest that records the mutable ref reds", () => {
+  const r = withEdited("THIRD_PARTY_LICENSES.md", "`733a93b6473d019a773298e08cefa686894b1854` (pinned commit", "`main` (mutable ref",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a manifest that disagrees with the SBOM's pin passed the gate");
+  assert.match(r.out, /THIRD_PARTY_LICENSES\.md: does not record the pyannote pin/);
+});
+
 // ── S75: the pinned list is discovered, not listed ──────────────────────────────────────────────
 // pinned-images.mjs read compose's main file, the vexa chart and the Lite Dockerfile only, so the
 // transcription stack, the dogfood rig and every other Dockerfile's base were neither licence-audited

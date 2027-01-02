@@ -73,11 +73,15 @@ file in the runtime package (`seccomp-userns.LICENSE.txt`; the parity fact
 
 | Artifact | Version (revision) | License | Source | Baked into | In-image path |
 | --- | --- | --- | --- | --- | --- |
-| `onnx-community/pyannote-segmentation-3.0` | `main` | MIT | [huggingface.co](https://huggingface.co/onnx-community/pyannote-segmentation-3.0) | `vexaai/vexa-bot`, `vexaai/vexa-lite` | `/opt/hf-cache/LICENSE.pyannote-segmentation-3.0` |
+| `onnx-community/pyannote-segmentation-3.0` | `733a93b6473d019a773298e08cefa686894b1854` (pinned commit; per-file sha256s in `warm-hf-cache.mjs`) | MIT | [huggingface.co](https://huggingface.co/onnx-community/pyannote-segmentation-3.0) | `vexaai/vexa-bot`, `vexaai/vexa-lite` | `/opt/hf-cache/LICENSE.pyannote-segmentation-3.0` |
 
 **`onnx-community/pyannote-segmentation-3.0`** — the mixed (Zoom/Teams) speaker-diarization
 lane segments speakers with this model, loaded OFFLINE from an image-baked HuggingFace cache
 at `/opt/hf-cache` (see [`warm-hf-cache.mjs`](core/meetings/services/bot/warm-hf-cache.mjs)).
+The version column is the exact commit every bake and runtime load resolves — the same pin
+[`pyannote-segmenter.ts`](core/meetings/modules/mixed-pipeline/src/pyannote-segmenter.ts)
+exports (`PYANNOTE_MODEL_REVISION`) and `gate:image-licenses` holds identical to the bake's;
+the per-file sha256 table the bake verifies against lives in `warm-hf-cache.mjs`.
 It is an ONNX conversion of the gated [`pyannote/segmentation-3.0`](https://huggingface.co/pyannote/segmentation-3.0);
 the conversion is published MIT and **not** gated. The model card ships no LICENSE file of
 its own, so the preserved notice is the [pyannote.audio](https://github.com/pyannote/pyannote-audio)

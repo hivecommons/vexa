@@ -78,8 +78,10 @@ STORAGE_PUBLISHED := ""|vexa-access-key|vexa-secret-key|minioadmin|changeme|chan
 # to it — transcripts work out of the box, slower but real. The client sends model=whisper-1 (the
 # OpenAI id); the service accepts any model id and serves WHISPER_MODEL, which it reads as
 # MODEL_SIZE: a faster-whisper size (tiny.en, small) or a Hugging Face repo id. The image bakes
-# `small`, so WHISPER_MODEL=small starts with no download; any other model is fetched from Hugging
-# Face on first start into the container. The image is pinned by tag and digest
+# `small` at an exact Hugging Face commit (MODEL_REVISION, byte-verified at build), so
+# WHISPER_MODEL=small starts with no download; any other model is fetched from Hugging Face on
+# first start into the container, at that model's default revision — the pin belongs to the
+# baked model only and the service drops it for an override. The image is pinned by tag and digest
 # (main-<sha>-quorum, never the moving main-quorum tag).
 LOCAL_STT        ?=
 WHISPER_CONTAINER ?= vexa-lite-whisper

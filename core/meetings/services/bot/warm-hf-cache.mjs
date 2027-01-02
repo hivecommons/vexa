@@ -45,11 +45,16 @@ const MODEL_ID = 'onnx-community/pyannote-segmentation-3.0';
 // SAME revision or the offline cache lookup misses and the bot re-downloads. Bump deliberately,
 // in lockstep with a model upgrade, re-resolving MODEL_FILE_SHA256 with it.
 const MODEL_REVISION = '733a93b6473d019a773298e08cefa686894b1854';
-// sha256 of every weights file the pinned commit ships (the LFS oids of the repo's file tree).
-// The bake verifies the bytes that landed in the cache against this table — the same discipline
-// the uv / aws-cli / valkey pins apply to their downloads — so bytes that are not the pinned
-// commit's weights fail the bake loudly instead of shipping silently.
+// sha256 of every file the pinned commit ships that a load can request — the .onnx weights (the
+// repo's LFS oids) AND the metadata files cached beside them (config.json, preprocessor_config.json;
+// content hashes resolved at the pinned commit). The bake verifies the bytes that landed in the
+// cache against this table — the same discipline the uv / aws-cli / valkey pins apply to their
+// downloads — so bytes that are not the pinned commit's files fail the bake loudly instead of
+// shipping silently. A commit id alone pins the metadata only transitively; the table pins the
+// bytes themselves.
 const MODEL_FILE_SHA256 = {
+  'config.json': '5a4c6bb4f49f1b47c9bd398aac78b8cd4a9f30a0ff91b5c2dc68d05e13e160cf',
+  'preprocessor_config.json': 'dfc7d35a3895f8997eb94521e28b1921c03480a34fa9bcbb6bef1f1934f81480',
   'onnx/model.onnx': '057ee564753071c0b09b5b611648b50ac188d50846bff5f01e9f7bbf1591ea25',
   'onnx/model_bnb4.onnx': '1068e7f01b47e5410b232399f02890f61e95897313daac1bfe0d6a3307134fcc',
   'onnx/model_fp16.onnx': 'f3dba0c91270b923e9ce66e4cef123820cb73c9b07e47e03a3d7d4267e4fbec4',
@@ -97,12 +102,12 @@ const WARM_ATTEMPTS = OFFLINE ? 1 : 4;
 let lastErr;
 let loaded = false;
 
-// Verify the bytes in the cache against MODEL_FILE_SHA256. Only the files present in the cache
-// are checked (a load fetches the files its dtype choice needs, not the whole repo), plus a
-// sweep for an .onnx the table does not know — with the revision pinned, the snapshot cannot
-// legitimately contain anything else. A mismatch is fatal in BOTH modes: in WARM it stops a
-// wrong-bytes download from reaching an image, in VERIFY it makes the offline proof cover the
-// bytes, not just their presence.
+// Verify the bytes in the cache against MODEL_FILE_SHA256. Every file present in the cache is
+// checked (a load fetches only the files its dtype choice needs, not the whole repo — the weights
+// AND the config/preprocessor metadata cached beside them), plus a sweep for a file the table
+// does not know: with the revision pinned, the snapshot cannot legitimately contain anything
+// else. A mismatch is fatal in BOTH modes: in WARM it stops a wrong-bytes download from reaching
+// an image, in VERIFY it makes the offline proof cover the bytes, not just their presence.
 function sha256(file) {
   return new Promise((resolveHash, rejectHash) => {
     const hash = createHash('sha256');
@@ -123,11 +128,15 @@ async function verifyBakedWeights() {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, entry.name);
       if (entry.isDirectory()) walk(p);
-      else if (entry.name.endsWith('.onnx')) onDisk.push(relative(snapshotDir, p));
+      // transformers.js FileCache downloads to `<file>.tmp.<pid>.<random>` and renames on
+      // completion, cleaning the temp up on error — a leftover is an interrupted download the
+      // next load replaces, never cache contents a load can read (match() reads the exact path).
+      else if (entry.name.includes('.tmp.')) continue;
+      else onDisk.push(relative(snapshotDir, p));
     }
   };
   walk(snapshotDir);
-  if (!onDisk.length) throw new Error(`no .onnx weights under ${snapshotDir}`);
+  if (!onDisk.some((rel) => rel.endsWith('.onnx'))) throw new Error(`no .onnx weights under ${snapshotDir}`);
   for (const rel of onDisk.sort()) {
     const expected = MODEL_FILE_SHA256[rel];
     if (!expected) throw new Error(`${rel} is not a file the pinned commit ships — cache contents do not match the pin`);
@@ -162,13 +171,18 @@ for (let attempt = 1; attempt <= WARM_ATTEMPTS; attempt++) {
 }
 // Byte verification sits OUTSIDE the retry/degrade path above: a load failure can be a transient
 // CDN blip (WARM degrades, the bot cold-fetches at runtime), but bytes that are not the pinned
-// commit's weights are never transient — they fail the build in WARM too, not just in VERIFY.
-if (loaded) {
+// commit's files are never transient — they fail the build in WARM too, not just in VERIFY. It
+// runs whenever a snapshot exists, loaded or not: a load that failed on unparseable-but-downloaded
+// bytes must not let those bytes ship in the cache silently (the offline VERIFY leg still fails
+// separately below — a baked cache that cannot load is a broken image).
+if (loaded || existsSync(join(CACHE_DIR, MODEL_ID, MODEL_REVISION))) {
   try {
     await verifyBakedWeights();
-    console.log(`[warm-hf-cache] OK: model + processor loaded in ${Date.now() - t0}ms`);
+    console.log(loaded
+      ? `[warm-hf-cache] OK: model + processor loaded in ${Date.now() - t0}ms`
+      : `[warm-hf-cache] baked bytes verified; the load itself failed (${lastErr?.message ?? lastErr})`);
   } catch (err) {
-    console.error(`[warm-hf-cache] FATAL: baked weights failed verification: ${err?.message ?? err}`);
+    console.error(`[warm-hf-cache] FATAL: baked cache failed verification: ${err?.message ?? err}`);
     process.exit(1);
   }
 }

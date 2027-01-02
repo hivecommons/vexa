@@ -11,13 +11,17 @@
 # commit (MODEL_REVISION) and verify the downloaded bytes (MODEL_BIN_SHA256, the same discipline
 # as the uv / aws-cli / valkey pins), so rebuilding this commit bakes identical weights. The ENV
 # carries the pin into the container so the service loads the revision it baked — a bake-only pin
-# would look pinned while the runtime silently re-fetches the repo's mutable ref. Bump
-# MODEL_REVISION and MODEL_BIN_SHA256 together, in lockstep with MODEL_SIZE.
+# would look pinned while the runtime silently re-fetches the repo's mutable ref. MODEL_BAKED_SIZE
+# records which model the pin belongs to: the commit resolves only in that model's repo, so the
+# service drops the pin when an operator overrides MODEL_SIZE with a different model (it would 404
+# there) and fetches the override at its own default revision. Bump MODEL_REVISION and
+# MODEL_BIN_SHA256 together, in lockstep with MODEL_SIZE.
 ARG MODEL_SIZE=base.en
 ARG MODEL_REVISION=3d3d5dee26484f91867d81cb899cfcf72b96be6c
 ARG MODEL_BIN_SHA256=2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef
 ENV MODEL_SIZE=${MODEL_SIZE} \
     MODEL_REVISION=${MODEL_REVISION} \
+    MODEL_BAKED_SIZE=${MODEL_SIZE} \
     DEVICE=cuda \
     COMPUTE_TYPE=float16 \
     HF_HUB_DISABLE_TELEMETRY=1

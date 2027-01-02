@@ -826,7 +826,7 @@ export function modelRevisionPins(root) {
   //    ENV that threads the pin into the container the service loads from.
   for (const f of trackedFiles(root).filter(isDockerfile)) {
     let text;
-    try { text = read(f); } catch { continue; }
+    try { text = read(f); } catch { continue; } // unreadable → not a bake site this gate can see
     if (!text.includes("download_model(")) continue;
     const arg = text.match(/^ARG MODEL_REVISION=([0-9a-f]+)\s*$/m);
     if (!arg) errs.push(`${f}: bakes faster-whisper weights with no ARG MODEL_REVISION commit pin — the download resolves the model repo's mutable default revision`);
@@ -836,6 +836,8 @@ export function modelRevisionPins(root) {
     else if (!HEX64.test(sum[1])) errs.push(`${f}: ARG MODEL_BIN_SHA256=${sum[1]} is not a sha256 digest`);
     if (!/MODEL_REVISION=\$\{MODEL_REVISION\}/.test(text))
       errs.push(`${f}: pins the bake but does not ENV MODEL_REVISION into the container — the service would load a different revision than it baked`);
+    if (!/MODEL_BAKED_SIZE=\$\{MODEL_SIZE\}/.test(text))
+      errs.push(`${f}: does not ENV MODEL_BAKED_SIZE alongside the pin — the service cannot tell an overridden MODEL_SIZE from the baked one, so it would resolve any other model at the pin's commit (a 404 ref there) and crash-loop instead of fetching the override`);
     for (const line of text.replace(/\\\r?\n/g, " ").split(/\r?\n/)) {
       if (!line.includes("download_model(")) continue;
       if (!/revision=/.test(line)) errs.push(`${f}: download_model passes no revision — the bake is not byte-stable`);
@@ -851,8 +853,10 @@ export function modelRevisionPins(root) {
   ];
   const pins = new Map();
   for (const [f, constName] of PINNED_FETCHERS) {
+    // A fixed watch list, not a discovery scan: a missing file is itself a red finding — skipping
+    // it would silently disarm the drift check below (and every per-file check in this loop).
     let text;
-    try { text = read(f); } catch { continue; }
+    try { text = read(f); } catch { errs.push(`${f}: unreadable — this gate cannot check the ${constName} pin`); continue; }
     const pin = text.match(new RegExp(`(?:export const |const )${constName} = '([0-9a-f]+)'`));
     if (!pin) errs.push(`${f}: fetches the diarization model with no ${constName} commit pin — the fetch resolves the repo's mutable default revision`);
     else if (!HEX40.test(pin[1])) errs.push(`${f}: ${constName}='${pin[1]}' is not a 40-hex commit id`);
@@ -861,13 +865,21 @@ export function modelRevisionPins(root) {
     const pinnedLoads = (text.match(new RegExp(`revision: ${constName}`, "g")) || []).length;
     if (loads > pinnedLoads)
       errs.push(`${f}: ${loads - pinnedLoads} from_pretrained call(s) pass no revision — an unpinned load resolves a different revision than the bake`);
-    if (f.endsWith("warm-hf-cache.mjs") && !/MODEL_FILE_SHA256 = \{[\s\S]*[0-9a-f]{64}/.test(text))
-      errs.push(`${f}: the bake verifies no file checksums — MODEL_FILE_SHA256 is absent or records no digest`);
+    if (f.endsWith("warm-hf-cache.mjs")) {
+      if (!/MODEL_FILE_SHA256 = \{[\s\S]*[0-9a-f]{64}/.test(text))
+        errs.push(`${f}: the bake verifies no file checksums — MODEL_FILE_SHA256 is absent or records no digest`);
+      // The metadata files a load caches beside the weights (config.json, preprocessor_config.json)
+      // are external bytes too: a commit id pins them only transitively, the table pins the bytes.
+      if (!/'config\.json': '[0-9a-f]{64}'/.test(text))
+        errs.push(`${f}: MODEL_FILE_SHA256 pins only the weights — the metadata files cached beside them (config.json at minimum) must be checksummed too, or a tampered config ships verified-by-implication only`);
+    }
   }
   if (pins.size === 2 && pins.get(PINNED_FETCHERS[0][0]) !== pins.get(PINNED_FETCHERS[1][0]))
     errs.push(`${PINNED_FETCHERS[0][0]} and ${PINNED_FETCHERS[1][0]} pin different commits — the runtime load would miss the baked cache and re-download at every startup`);
 
-  // 3. the transcription service: it must load the revision its image baked (MODEL_REVISION env).
+  // 3. the transcription service: it must load the revision its image baked (MODEL_REVISION env),
+  //    scoped to the model it was pinned for (MODEL_BAKED_SIZE) so an overridden MODEL_SIZE
+  //    fetches its own default revision instead of crash-looping on the pin's 404 ref.
   const STT_MAIN = "core/meetings/services/transcription/src/transcription/main.py";
   try {
     const text = read(STT_MAIN);
@@ -875,7 +887,20 @@ export function modelRevisionPins(root) {
       errs.push(`${STT_MAIN}: does not read MODEL_REVISION — the service cannot load the revision its image baked`);
     if (!/model_kwargs\["revision"\] = MODEL_REVISION/.test(text))
       errs.push(`${STT_MAIN}: does not pass the pinned revision to WhisperModel — an image baked at a pinned commit would load the repo's mutable ref instead`);
+    if (!/MODEL_BAKED_SIZE = os\.getenv\("MODEL_BAKED_SIZE"\)/.test(text))
+      errs.push(`${STT_MAIN}: does not read MODEL_BAKED_SIZE — it cannot scope the baked pin to the baked model, so an overridden MODEL_SIZE resolves at the pin's commit (a 404 ref) and the worker crash-loops`);
   } catch { /* the service file is optional for this gate */ }
+
+  // 3b. ADR-0004 names THIRD_PARTY_LICENSES.md a record of the baked artifact: it must record the
+  //     same pinned commit the SBOM emits, or the manifest and the SBOM disagree on which weights
+  //     ship (the row predating the pin still said `main`).
+  const segPin = pins.get(PINNED_FETCHERS[0][0]);
+  if (segPin) {
+    try {
+      if (!read("THIRD_PARTY_LICENSES.md").includes(segPin))
+        errs.push(`THIRD_PARTY_LICENSES.md: does not record the pyannote pin ${segPin} — the manifest and the SBOM would disagree on which weights ship (ADR-0004 names this manifest a record of the baked artifact)`);
+    } catch { /* the manifest is optional for this gate */ }
+  }
 
   // 4. a Dockerfile that bakes via warm-hf-cache.mjs must let the script's exit code govern the
   //    RUN. The script owns the restricted-network story itself (WARM retries, then a loud warn and
@@ -885,7 +910,7 @@ export function modelRevisionPins(root) {
   //    offline load failure. The bake would then look successful while wrong-bytes weights ship.
   for (const f of trackedFiles(root).filter(isDockerfile)) {
     let text;
-    try { text = read(f); } catch { continue; }
+    try { text = read(f); } catch { continue; } // unreadable → not a bake site this gate can see
     for (const line of text.replace(/\\\r?\n/g, " ").split(/\r?\n/)) {
       const run = line.match(/^\s*RUN\s+(.*)$/i);
       if (!run || !run[1].includes("warm-hf-cache.mjs")) continue;
