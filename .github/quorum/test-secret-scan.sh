@@ -15,11 +15,35 @@ export OUT_DIR="$TMP/out"
 mkdir -p "$OUT_DIR"
 fails=0
 
-key() { head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; }
+key() { # a random 32-char value the scanner itself flags. generic-api-key's own allowlists drop
+        # all-letter secrets (^[a-zA-Z_.-]+$) and secrets containing an English stopword ("side",
+        # "agent", …), and a bare base64 filter draws such a value about one time in fifty —
+        # enough to flake every scenario that plants a key (run 53255614522 drew one). Draw
+        # until gitleaks flags the candidate against this repository's config, so the test keeps
+        # proving what the config catches however the default rules move, and fail loudly when
+        # nothing is flaggable rather than planting a key no scenario can catch.
+  local k rc tries=0
+  while [ "$tries" -lt 100 ]; do
+    tries=$((tries + 1))
+    k="$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32)"
+    printf 'api_key = "%s"\n' "$k" > "$TMP/key-candidate"
+    rc=0
+    "$GITLEAKS" stdin --config "$ROOT/.gitleaks.toml" --no-banner --no-color --exit-code 1 \
+      < "$TMP/key-candidate" > "$TMP/key-candidate.log" 2>&1 || rc=$?
+    if [ "$rc" -eq 1 ]; then printf '%s' "$k"; return 0; fi
+    if [ "$rc" -ne 0 ]; then
+      echo "FAIL: gitleaks exited $rc validating a planted-key candidate (log: $TMP/key-candidate.log)" >&2
+      return 1
+    fi
+  done
+  echo "FAIL: generic-api-key flagged none of $tries random candidates — is the rule still active?" >&2
+  return 1
+}
 plant() { # plant <file>: a line the default generic-api-key rule flags
-  local name=api
+  local name=api k
   mkdir -p "$(dirname "$1")"
-  printf '%s_key = "%s"\n' "$name" "$(key)" > "$1"
+  k="$(key)" || { echo "FAIL: cannot plant a key the scanner flags" >&2; exit 1; }
+  printf '%s_key = "%s"\n' "$name" "$k" > "$1"
 }
 commit() { # commit <message> [<days ago>]
   local when="${2:-0}"
