@@ -7,8 +7,8 @@
 # @vexa/transcribe-whisper, records via @vexa/recording, then dies.
 #
 # Two stages, BOTH on `vexa/meet-join-env:dev` (the published Playwright +
-# humanized-X11 env, node 22 + corepack, chromium prebaked in /ms-playwright):
-#   • builder  — corepack pnpm, install the whole v0.12 workspace, build @vexa/bot
+# humanized-X11 env, node 26 + pinned pnpm, chromium prebaked in /ms-playwright):
+#   • builder  — pinned pnpm, install the whole v0.12 workspace, build @vexa/bot
 #                and its workspace deps (pnpm --filter @vexa/bot... build).
 #   • runtime  — same base, carry the built workspace tree + node_modules, add the
 #                bot's own audio deps (pulseaudio/fluxbox), run node dist/index.js
@@ -37,8 +37,18 @@ ENV PNPM_HOME=/pnpm \
     # the segmenter runs CPU and the smoke/gmeet path never loads it anyway.
     CI=1
 
-# pnpm pinned to the workspace's packageManager (pnpm@11.7.0) via corepack.
-RUN corepack enable && corepack prepare pnpm@11.7.0 --activate && pnpm --version
+# pnpm pinned to the workspace's packageManager (pnpm@11.7.0). Node 26 (the 1.66.1 base) ships no
+# corepack in the distribution, and the env image removes npm on purpose, so pnpm comes from its
+# registry tarball — self-contained (its dependencies are bundled, no npm needed) — verified against
+# the digest npm's registry records for 11.7.0 (dist.integrity, hex), the same fetch-pinned-and-verify
+# shape as the aws CLI below and uv in the service images.
+RUN curl -fsSL -o /tmp/pnpm.tgz https://registry.npmjs.org/pnpm/-/pnpm-11.7.0.tgz \
+    && echo "19cc852c120c7125760f2443ee6be0ca5b40f9f50598de1a09a1f177503e010e57c23c77646e01e761de59bf874fb22a3398c33ab9691fc13eb946b6f0f4d620  /tmp/pnpm.tgz" | sha512sum -c - \
+    && install -d /pnpm \
+    && tar -xzf /tmp/pnpm.tgz -C /pnpm --strip-components=1 \
+    && ln -s /pnpm/bin/pnpm.mjs /usr/local/bin/pnpm \
+    && rm /tmp/pnpm.tgz \
+    && pnpm --version
 
 WORKDIR /build
 
@@ -110,6 +120,8 @@ FROM vexa/meet-join-env:dev AS runtime
 # The Playwright base pins a browser and therefore an Ubuntu snapshot; `apt-get upgrade` takes the
 # archive's security updates since (OpenSSL, GnuPG) without moving the browser. The bot runs `node` and
 # nothing else, so the base's package managers (npm, corepack, yarn) and the dependencies npm bundles go.
+# Node 26 (the 1.66.1 base) installs them under /usr/local; the /usr paths cover a base that installs
+# Node as a distro package.
 # noble (#1011) dropped `awscli` from the archive — `apt-get install awscli` has no
 # installation candidate there, which broke this image the moment the base moved. AWS's
 # own v2 installer is the supported path on 24.04; it is the same binary the session
@@ -136,7 +148,9 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     && rm -rf /tmp/aws /tmp/awscliv2.zip \
     && rm -rf /var/lib/apt/lists/* \
     && aws --version \
-    && rm -rf /usr/lib/node_modules/npm /usr/lib/node_modules/corepack /usr/lib/node_modules/yarn \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/yarn \
+         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+         /usr/lib/node_modules/npm /usr/lib/node_modules/corepack /usr/lib/node_modules/yarn \
          /usr/bin/npm /usr/bin/npx /usr/bin/corepack /usr/bin/yarn /usr/bin/yarnpkg
 
 # certutil, for corporate TLS inspection: entrypoint.sh imports VEXA_EXTRA_CA_FILE into Chromium's
