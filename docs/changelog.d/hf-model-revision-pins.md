@@ -1,0 +1,1 @@
+- **Published images load pinned model weights.** The transcription images and the bot image now fetch the faster-whisper and pyannote models at a fixed Hugging Face commit, check the Whisper weights by SHA-256 at build time, and load that same commit at runtime, so a change to the upstream `main` branch can no longer alter what ships.

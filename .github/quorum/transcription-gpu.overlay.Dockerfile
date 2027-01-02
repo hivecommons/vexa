@@ -10,4 +10,11 @@ ENV MODEL_SIZE=${MODEL_SIZE} \
     DEVICE=cuda \
     COMPUTE_TYPE=float16 \
     HF_HUB_DISABLE_TELEMETRY=1
-RUN python -c "import os; from faster_whisper.utils import download_model; print(download_model(os.environ['MODEL_SIZE'], cache_dir='/app/models'))"
+# The weights are pinned to one Hugging Face commit and verified by SHA-256, and the service loads
+# the same commit at runtime (MODEL_REVISION): a moving `main` could otherwise swap the baked bytes.
+# Bump the revision and the checksum together with MODEL_SIZE.
+ARG MODEL_REVISION=3d3d5dee26484f91867d81cb899cfcf72b96be6c
+ARG MODEL_BIN_SHA256=2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef
+ENV MODEL_REVISION=${MODEL_REVISION}
+RUN p=$(python -c "import os; from faster_whisper.utils import download_model; print(download_model(os.environ['MODEL_SIZE'], cache_dir='/app/models', revision=os.environ['MODEL_REVISION']))") \
+    && echo "${MODEL_BIN_SHA256}  $p/model.bin" | sha256sum -c -

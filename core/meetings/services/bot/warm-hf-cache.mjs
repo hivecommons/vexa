@@ -37,6 +37,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const MODEL_ID = 'onnx-community/pyannote-segmentation-3.0';
+// Keep in step with PYANNOTE_MODEL_REVISION in mixed-pipeline/src/pyannote-segmenter.ts: the bake
+// must hold the exact commit the runtime asks for.
+const MODEL_REVISION = '733a93b6473d019a773298e08cefa686894b1854';
 const CACHE_DIR = process.env.VEXA_HF_CACHE;
 const OFFLINE = process.env.VEXA_HF_OFFLINE === '1';
 
@@ -75,8 +78,8 @@ const WARM_ATTEMPTS = OFFLINE ? 1 : 4;
 let lastErr;
 for (let attempt = 1; attempt <= WARM_ATTEMPTS; attempt++) {
   try {
-    const model = await AutoModel.from_pretrained(MODEL_ID, { device: 'cpu' });
-    const processor = await AutoProcessor.from_pretrained(MODEL_ID);
+    const model = await AutoModel.from_pretrained(MODEL_ID, { device: 'cpu', revision: MODEL_REVISION });
+    const processor = await AutoProcessor.from_pretrained(MODEL_ID, { revision: MODEL_REVISION });
     if (!model || !processor) throw new Error('from_pretrained returned empty');
     console.log(`[warm-hf-cache] OK: model + processor loaded in ${Date.now() - t0}ms (attempt ${attempt})`);
     lastErr = undefined;

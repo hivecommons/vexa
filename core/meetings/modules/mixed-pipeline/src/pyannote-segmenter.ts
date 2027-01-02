@@ -35,6 +35,9 @@ const SAMPLE_RATE = 16_000;
 /** The chosen ORT thread count is logged once per process, not per segmenter. */
 let loggedOnnxThreads = false;
 const PYANNOTE_MODEL_ID = 'onnx-community/pyannote-segmentation-3.0';
+// Pinned Hugging Face commit: the image bake, the offline verify and the runtime cold-fetch all load
+// these exact bytes, never whatever `main` holds that day. Bump deliberately with the SBOM entry.
+export const PYANNOTE_MODEL_REVISION = '733a93b6473d019a773298e08cefa686894b1854';
 const WINDOW_SAMPLES = 10 * SAMPLE_RATE;            // 160_000
 const DEFAULT_INFER_INTERVAL_MS = 500;
 /** Frames per 10s window — the model emits [1, 767, 7]. */
@@ -188,9 +191,10 @@ export class PyannoteSegmenter {
     }
     inst.model = await AutoModel.from_pretrained(PYANNOTE_MODEL_ID, {
       device: 'cpu',
+      revision: PYANNOTE_MODEL_REVISION,
       session_options: onnxSessionOptions(threads),
     });
-    inst.processor = await AutoProcessor.from_pretrained(PYANNOTE_MODEL_ID);
+    inst.processor = await AutoProcessor.from_pretrained(PYANNOTE_MODEL_ID, { revision: PYANNOTE_MODEL_REVISION });
     return inst;
   }
 

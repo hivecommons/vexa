@@ -30,6 +30,9 @@ logger = logging.getLogger(__name__)
 # Configuration
 WORKER_ID = os.getenv("WORKER_ID", "1")
 MODEL_SIZE = os.getenv("MODEL_SIZE", "large-v3-turbo")
+# Hugging Face commit the model is loaded at; the image overlays bake that same commit. Unset keeps
+# the upstream behaviour (resolve `main`).
+MODEL_REVISION = os.getenv("MODEL_REVISION") or None
 
 # Device detection: Use environment variable or default to cuda for GPU containers
 # CTranslate2 (used by faster-whisper) will automatically detect and use CUDA if available
@@ -347,6 +350,9 @@ async def startup_event():
             "download_root": "/app/models"
         }
         
+        if MODEL_REVISION:
+            model_kwargs["revision"] = MODEL_REVISION
+
         # Add CPU threads for CPU mode (optimization from research)
         if DEVICE == "cpu" and CPU_THREADS > 0:
             model_kwargs["cpu_threads"] = CPU_THREADS
