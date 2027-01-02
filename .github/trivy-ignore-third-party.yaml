@@ -234,6 +234,9 @@ vulnerabilities:
     expired_at: 2027-02-08
 
   # ---- node:22-trixie-slim ----
+  # The playwright:v1.66.1-noble section below defers its npm-bundled tar findings to these
+  # entries (the ignore file is flat and both images ship npm at the same /usr/local layout):
+  # pruning this section, or letting it expire, breaks that image's scan too.
   - id: CVE-2026-102276
     paths:
       - "usr/local/lib/node_modules/npm/**"
