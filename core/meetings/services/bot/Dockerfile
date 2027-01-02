@@ -7,7 +7,8 @@
 # @vexa/transcribe-whisper, records via @vexa/recording, then dies.
 #
 # Two stages, BOTH on `vexa/meet-join-env:dev` (the published Playwright +
-# humanized-X11 env, node 22 + corepack, chromium prebaked in /ms-playwright):
+# humanized-X11 env, node 26 + corepack (installed by the env image), chromium
+# prebaked in /ms-playwright):
 #   • builder  — corepack pnpm, install the whole v0.12 workspace, build @vexa/bot
 #                and its workspace deps (pnpm --filter @vexa/bot... build).
 #   • runtime  — same base, carry the built workspace tree + node_modules, add the
@@ -110,6 +111,9 @@ FROM vexa/meet-join-env:dev AS runtime
 # The Playwright base pins a browser and therefore an Ubuntu snapshot; `apt-get upgrade` takes the
 # archive's security updates since (OpenSSL, GnuPG) without moving the browser. The bot runs `node` and
 # nothing else, so the base's package managers (npm, corepack, yarn) and the dependencies npm bundles go.
+# The 1.66.1 base's Node is the nodejs.org tarball under /usr/local, so that is where those globals
+# live — the /usr/lib and /usr/bin paths this removal used before were NodeSource's and removed
+# nothing from this base.
 # noble (#1011) dropped `awscli` from the archive — `apt-get install awscli` has no
 # installation candidate there, which broke this image the moment the base moved. AWS's
 # own v2 installer is the supported path on 24.04; it is the same binary the session
@@ -136,8 +140,8 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     && rm -rf /tmp/aws /tmp/awscliv2.zip \
     && rm -rf /var/lib/apt/lists/* \
     && aws --version \
-    && rm -rf /usr/lib/node_modules/npm /usr/lib/node_modules/corepack /usr/lib/node_modules/yarn \
-         /usr/bin/npm /usr/bin/npx /usr/bin/corepack /usr/bin/yarn /usr/bin/yarnpkg
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/lib/node_modules/yarn \
+         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 # certutil, for corporate TLS inspection: entrypoint.sh imports VEXA_EXTRA_CA_FILE into Chromium's
 # NSS store (Chromium on Linux reads no CA bundle file). Its own layer, so the one above is unchanged.
