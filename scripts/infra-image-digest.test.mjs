@@ -1,6 +1,6 @@
 // Third-party images are pinned by digest, tag kept for reading, on every deploy surface — and one
 // tag means one set of bytes wherever it appears.
-// Run: node --test scripts/infra-image-digest.test.mjs   (CI: the gates.yml `static` job)
+// Run: node --test scripts/infra-image-digest.test.mjs
 //
 // A tag such as `postgres:17-alpine` moves whenever its publisher pushes; the digest is the bytes a
 // release was validated on. The set checked is scripts/pinned-images.mjs, the list CVE scanning and

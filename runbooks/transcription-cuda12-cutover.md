@@ -60,18 +60,36 @@ Pull the candidate (the workflow's step summary on main names the digest it publ
 docker pull ghcr.io/hivecommons/vexa-transcription-gpu:cuda12-candidate
 ```
 
-or build it on the host from a checkout, with the same composed Dockerfile the workflow builds:
+The pulled image bakes one model: `base.en`, at the pinned revision whose bytes the GPU overlay
+verifies, with `COMPUTE_TYPE=float16` — the same serving settings the published GPU image bakes
+(`quorum-images.yml`'s `TRANSCRIPTION_GPU_MODEL_SIZE`). Against a current worker running that
+image, the comparison below is like-for-like. The pulled candidate cannot serve anything else:
+only `base.en` is baked into `/app/models` and `MODEL_REVISION` is baked to `base.en`'s commit,
+so pointing `MODEL_SIZE` at another model fails at model load.
+
+If the host's current worker serves a different model (a worker built from the deploy compose
+defaults — `large-v3-turbo`, `int8` — is one), do not point the pulled image at it; build the
+candidate on the host from a checkout instead, with the same composed Dockerfile the workflow
+builds and the worker's model as build arguments. All three model args move together — the
+overlay bakes the model at `MODEL_REVISION` and byte-verifies it against `MODEL_BIN_SHA256`:
 
 ```bash
 cat core/meetings/services/transcription/Dockerfile \
     .github/quorum/transcription-gpu.overlay.Dockerfile > /tmp/transcription-gpu-cuda12.Dockerfile
 docker build --build-arg CUDA_BASE=nvidia/cuda:12.9.2-cudnn-runtime-ubuntu22.04@sha256:43bf3575d247027db9fa362721f1fcd9286dc8acefbbb337397523d8b10ed6fd \
     --build-arg MODEL_SIZE=<the host worker's model> \
-    -f /tmp/transcription-gpu-cuda12.Dockerfile -t vexa-transcription-gpu:cuda12-candidate .
+    --build-arg MODEL_REVISION=<that model's pinned revision> \
+    --build-arg MODEL_BIN_SHA256=<that model's model.bin SHA-256> \
+    -f /tmp/transcription-gpu-cuda12.Dockerfile -t ghcr.io/hivecommons/vexa-transcription-gpu:cuda12-candidate .
 ```
 
-Start one worker from the candidate with the same model settings the host's current worker uses
-(`MODEL_SIZE`, `COMPUTE_TYPE`) on a free port, with the GPU attached:
+Take `MODEL_SIZE` from the running worker's environment (`docker inspect <worker>`); the
+revision and the digest come from the model the worker serves — its Hugging Face cache under
+`/app/models` names the snapshot commit in the path and holds the `model.bin` to `sha256sum` —
+or from the build that produced the worker.
+
+Start one worker from the candidate on a free port, with the GPU attached — the environment
+flags spell out the image's baked serving settings, so a pulled candidate runs exactly these:
 
 ```bash
 docker run --rm --gpus 1 -p 18000:8000 \
