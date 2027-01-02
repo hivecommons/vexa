@@ -103,9 +103,10 @@ class _ListeningBus(InMemoryCommandPublisher):
         return 1
 
 
-def _app(publisher=None):
+def _app(publisher=None, chat_rate_limit=None):
     repo, pub = InMemoryMeetingRepo(), publisher or _ListeningBus()
-    return TestClient(create_app(meeting_repo=repo, command_publisher=pub)), repo, pub
+    return TestClient(create_app(meeting_repo=repo, command_publisher=pub,
+                                 chat_rate_limit=chat_rate_limit)), repo, pub
 
 
 def test_post_chat_publishes_a_chat_send_act_on_the_meetings_command_channel():
@@ -231,7 +232,11 @@ def test_post_chat_when_the_command_bus_is_down_is_503():
 
 
 def test_post_chat_past_the_meetings_limit_is_429_with_retry_after_and_sends_nothing():
-    client, repo, pub = _app()
+    # The route's counter buckets by the wall clock, and a fixed window can turn between the first
+    # post and the "one too many" one — which would land in a fresh window and answer 200. The
+    # route's counter is injected with a frozen clock (the `_Clock` the direct `ChatRateLimit`
+    # tests below use), so all CHAT_POSTS_PER_WINDOW + 1 posts land in ONE window by construction.
+    client, repo, pub = _app(chat_rate_limit=ChatRateLimit(clock=_Clock(500.0)))
     _seed(repo)
     other = _seed(repo, native="xyz-wxyz-xyz")
 

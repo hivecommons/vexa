@@ -211,14 +211,17 @@ function liteAptPackages() {
 }
 
 // ── source 4: the baked model weights (the piece gate:licenses cannot see) ───────
+// version is the pinned commit SHA every load resolves (PYANNOTE_MODEL_REVISION in
+// meetings/modules/mixed-pipeline/src/pyannote-segmenter.ts), not the repo's mutable default
+// ref — the SBOM names the exact bytes each image contains. Bump in lockstep with the pin.
 const BAKED_MODEL = {
-  eco: "huggingface", name: "onnx-community/pyannote-segmentation-3.0", version: "main",
+  eco: "huggingface", name: "onnx-community/pyannote-segmentation-3.0", version: "733a93b6473d019a773298e08cefa686894b1854",
   licenseDeclared: "MIT", licenseConcluded: "MIT",
   copyrightText: "Copyright (c) 2020 CNRS",
   downloadLocation: "https://huggingface.co/onnx-community/pyannote-segmentation-3.0",
-  purl: "pkg:huggingface/onnx-community/pyannote-segmentation-3.0@main",
+  purl: "pkg:huggingface/onnx-community/pyannote-segmentation-3.0@733a93b6473d019a773298e08cefa686894b1854",
   supplier: "Organization: onnx-community (ONNX conversion of pyannote/segmentation-3.0, pyannote.audio / CNRS)",
-  comment: "Baked into vexaai/vexa-bot + vexaai/vexa-lite at /opt/hf-cache; loaded offline by the mixed (Zoom/Teams) diarization lane. Notice: /opt/hf-cache/LICENSE.pyannote-segmentation-3.0 + repo THIRD_PARTY_LICENSES.md.",
+  comment: "Baked into vexaai/vexa-bot + vexaai/vexa-lite at /opt/hf-cache (pinned commit, revision-pinned from_pretrained); loaded offline by the mixed (Zoom/Teams) diarization lane. Notice: /opt/hf-cache/LICENSE.pyannote-segmentation-3.0 + repo THIRD_PARTY_LICENSES.md.",
 };
 
 // Valkey — the cache/stream engine BAKED into vexaai/vexa-lite (source-build, Dockerfile.lite

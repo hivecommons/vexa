@@ -105,3 +105,15 @@ test("the bundled uv release binary is in the SPDX with its selected licence", (
     (edge) => edge.relatedSpdxElement === pkg.SPDXID && edge.relationshipType === "CONTAINS",
   ));
 });
+
+// The baked model weights are named at their pinned commit, never at the repo's mutable
+// default ref — the SBOM must state the exact bytes each image contains.
+test("the baked pyannote model is in the SPDX at its pinned commit", () => {
+  const doc = emitSbom();
+  const pkg = packageNamed(doc, "onnx-community/pyannote-segmentation-3.0");
+  assert(pkg, "the baked diarization model is absent from the SPDX");
+  assert.match(pkg.versionInfo, /^[0-9a-f]{40}$/, "the model version must be a pinned commit SHA, not a mutable ref");
+  assert(pkg.externalRefs?.some((ref) =>
+    ref.referenceLocator === `pkg:huggingface/onnx-community/pyannote-segmentation-3.0@${pkg.versionInfo}`),
+  "the purl must name the same pinned commit as the version");
+});
