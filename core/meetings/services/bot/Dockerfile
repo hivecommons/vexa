@@ -148,8 +148,10 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     && rm -rf /tmp/aws /tmp/awscliv2.zip \
     && rm -rf /var/lib/apt/lists/* \
     && aws --version \
-    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/yarn \
-         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+         /usr/local/lib/node_modules/yarn \
+         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+         /usr/local/bin/yarn /usr/local/bin/yarnpkg \
          /usr/lib/node_modules/npm /usr/lib/node_modules/corepack /usr/lib/node_modules/yarn \
          /usr/bin/npm /usr/bin/npx /usr/bin/corepack /usr/bin/yarn /usr/bin/yarnpkg
 
