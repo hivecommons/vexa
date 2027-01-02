@@ -105,3 +105,20 @@ test("the bundled uv release binary is in the SPDX with its selected licence", (
     (edge) => edge.relatedSpdxElement === pkg.SPDXID && edge.relationshipType === "CONTAINS",
   ));
 });
+
+// The baked diarization model is external bytes the images ship: the SBOM must name the exact
+// commit the bake pins (read from the loader, not a second hand-maintained copy), so a consumer
+// can tell which weights an image digest actually contains.
+test("the baked pyannote model is inventoried at the commit its loader pins", () => {
+  const doc = emitSbom();
+  const pkg = packageNamed(doc, "onnx-community/pyannote-segmentation-3.0");
+  assert(pkg, "the baked diarization model is absent from the SPDX");
+  const seg = readFileSync(join(ROOT, "core", "meetings", "modules", "mixed-pipeline", "src", "pyannote-segmenter.ts"), "utf8");
+  const pin = seg.match(/PYANNOTE_MODEL_REVISION = '([0-9a-f]{40})'/);
+  assert(pin, "fixture setup: the segmenter carries no PYANNOTE_MODEL_REVISION pin");
+  assert.equal(pkg.versionInfo, pin[1], "the SBOM's model version is not the pinned commit");
+  assert.match(pkg.externalRefs[0].referenceLocator, new RegExp(`pyannote-segmentation-3\\.0@${pin[1]}$`));
+  assert(doc.relationships.some(
+    (edge) => edge.relatedSpdxElement === pkg.SPDXID && edge.relationshipType === "CONTAINS",
+  ));
+});

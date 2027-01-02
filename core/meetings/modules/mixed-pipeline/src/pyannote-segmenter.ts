@@ -35,6 +35,16 @@ const SAMPLE_RATE = 16_000;
 /** The chosen ORT thread count is logged once per process, not per segmenter. */
 let loggedOnnxThreads = false;
 const PYANNOTE_MODEL_ID = 'onnx-community/pyannote-segmentation-3.0';
+/**
+ * The exact commit of the model repo every fetch resolves — this loader, the build-time bake
+ * (core/meetings/services/bot/warm-hf-cache.mjs) and the SBOM all pin it, so a rebuilt image
+ * bakes the same weights and a cold fetch (a bot whose bake was skipped) cannot drift to
+ * whatever the repo's mutable `main` ref holds that day. It is also what makes the offline
+ * cache lookup hit: the bake and this load must ask for the same revision or the runtime
+ * re-downloads. Bump deliberately, in lockstep with a model upgrade, and re-resolve the
+ * recorded file checksums in warm-hf-cache.mjs with it.
+ */
+export const PYANNOTE_MODEL_REVISION = '733a93b6473d019a773298e08cefa686894b1854';
 const WINDOW_SAMPLES = 10 * SAMPLE_RATE;            // 160_000
 const DEFAULT_INFER_INTERVAL_MS = 500;
 /** Frames per 10s window — the model emits [1, 767, 7]. */
@@ -188,9 +198,12 @@ export class PyannoteSegmenter {
     }
     inst.model = await AutoModel.from_pretrained(PYANNOTE_MODEL_ID, {
       device: 'cpu',
+      revision: PYANNOTE_MODEL_REVISION,
       session_options: onnxSessionOptions(threads),
     });
-    inst.processor = await AutoProcessor.from_pretrained(PYANNOTE_MODEL_ID);
+    inst.processor = await AutoProcessor.from_pretrained(PYANNOTE_MODEL_ID, {
+      revision: PYANNOTE_MODEL_REVISION,
+    });
     return inst;
   }
 

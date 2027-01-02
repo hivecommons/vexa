@@ -30,6 +30,11 @@ logger = logging.getLogger(__name__)
 # Configuration
 WORKER_ID = os.getenv("WORKER_ID", "1")
 MODEL_SIZE = os.getenv("MODEL_SIZE", "large-v3-turbo")
+# The exact commit of the model repo the image bake pinned (set by the build overlay). The load
+# must resolve the same revision it baked: unset keeps upstream behavior (the repo's default
+# revision), but an image baked at a pinned commit that loads without the pin re-downloads
+# whatever the repo's mutable ref holds that day.
+MODEL_REVISION = os.getenv("MODEL_REVISION")
 
 # Device detection: Use environment variable or default to cuda for GPU containers
 # CTranslate2 (used by faster-whisper) will automatically detect and use CUDA if available
@@ -317,6 +322,8 @@ async def startup_event():
     global model
     logger.info(f"Worker {WORKER_ID} starting up...")
     logger.info(f"Device: {DEVICE}, Model: {MODEL_SIZE}, Compute: {COMPUTE_TYPE}")
+    if MODEL_REVISION:
+        logger.info(f"Model revision pinned by the image: {MODEL_REVISION}")
     if DEVICE == "cpu" and _is_cpu_unsafe_model_size(MODEL_SIZE):
         logger.warning(
             f"Worker {WORKER_ID} running {MODEL_SIZE} on CPU - the medium/large model family "
@@ -346,7 +353,11 @@ async def startup_event():
             "compute_type": COMPUTE_TYPE,
             "download_root": "/app/models"
         }
-        
+
+        # Load the revision the image baked (see MODEL_REVISION above).
+        if MODEL_REVISION:
+            model_kwargs["revision"] = MODEL_REVISION
+
         # Add CPU threads for CPU mode (optimization from research)
         if DEVICE == "cpu" and CPU_THREADS > 0:
             model_kwargs["cpu_threads"] = CPU_THREADS

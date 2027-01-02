@@ -333,6 +333,72 @@ test("image-licenses RED: an undeclared Dockerfile FROM pin reds", () => {
   assert.match(r.out, /somevendor\/unaudited:1\.2/);
 });
 
+// ── model-weight revision pins — the one external input a version name does not pin ─────────────
+// The images bake Hugging Face weights; a repo id alone resolves whatever the repo's default
+// revision holds on build day, and a bake-only pin looks pinned while the runtime re-fetches the
+// mutable ref. Each plant below was green before the pin checks existed.
+
+const CPU_OVERLAY = ".github/quorum/transcription-cpu.overlay.Dockerfile";
+const SEGMENTER = "core/meetings/modules/mixed-pipeline/src/pyannote-segmenter.ts";
+const WARM = "core/meetings/services/bot/warm-hf-cache.mjs";
+const STT_MAIN = "core/meetings/services/transcription/src/transcription/main.py";
+
+test("image-licenses RED: a transcription overlay baking weights with no commit pin reds", () => {
+  const r = withEdited(CPU_OVERLAY, "ARG MODEL_REVISION=536b0662742c02347bc0e980a01041f333bce120\n", "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "an unpinned model bake passed the gate");
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: bakes faster-whisper weights with no ARG MODEL_REVISION/);
+});
+
+test("image-licenses RED: a download_model bake that passes no revision reds", () => {
+  const r = withEdited(CPU_OVERLAY, ', revision=os.environ["MODEL_REVISION"]', "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a bake that resolves the mutable default revision passed the gate");
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: download_model passes no revision/);
+});
+
+test("image-licenses RED: an overlay that bakes unverified model bytes reds", () => {
+  const r = withEdited(CPU_OVERLAY, ' && echo "${MODEL_BIN_SHA256}  ${p}/model.bin" | sha256sum -c -', "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a bake that never verifies the downloaded bytes passed the gate");
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: the download_model RUN does not verify model\.bin/);
+});
+
+test("image-licenses RED: a bake pin the container does not carry to its runtime reds", () => {
+  const r = withEdited(CPU_OVERLAY, "    MODEL_REVISION=${MODEL_REVISION} \\\n", "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a pin that stops at the bake passed the gate");
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: pins the bake but does not ENV MODEL_REVISION/);
+});
+
+test("image-licenses RED: a from_pretrained load with no revision reds", () => {
+  const r = withEdited(SEGMENTER, "      revision: PYANNOTE_MODEL_REVISION,\n", "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "an unpinned model load passed the gate");
+  assert.match(r.out, /pyannote-segmenter\.ts: 1 from_pretrained call\(s\) pass no revision/);
+});
+
+test("image-licenses RED: a bake pin and a runtime pin that drift apart reds", () => {
+  const r = withEdited(SEGMENTER, "733a93b6473d019a773298e08cefa686894b1854", "733a93b6473d019a773298e08cefa686894b1855",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a drifted pin pair passed the gate — the runtime would re-download at every startup");
+  assert.match(r.out, /pin different commits/);
+});
+
+test("image-licenses RED: a bake that verifies no file checksums reds", () => {
+  const r = withEdited(WARM, "const MODEL_FILE_SHA256 = {", "const MODEL_FILE_SHA256_UNUSED = {",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a bake with no recorded file checksums passed the gate");
+  assert.match(r.out, /warm-hf-cache\.mjs: the bake verifies no file checksums/);
+});
+
+test("image-licenses RED: a transcription service that loads without its baked pin reds", () => {
+  const r = withEdited(STT_MAIN, '            model_kwargs["revision"] = MODEL_REVISION\n', "",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a service that ignores the revision its image baked passed the gate");
+  assert.match(r.out, /main\.py: does not pass the pinned revision to WhisperModel/);
+});
+
 // ── S75: the pinned list is discovered, not listed ──────────────────────────────────────────────
 // pinned-images.mjs read compose's main file, the vexa chart and the Lite Dockerfile only, so the
 // transcription stack, the dogfood rig and every other Dockerfile's base were neither licence-audited

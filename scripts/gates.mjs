@@ -733,6 +733,11 @@ function gateImageLicenses() {
   //     tool that installs the lock); and uv is at least the release that fixed its advisories.
   bad.push(...dockerfileSupplyChain(ROOT));
 
+  // (7b) The model weights the images bake are external bytes too: every fetch site pins the exact
+  //      Hugging Face commit, the loads ask for the revision they baked, and the transcription bake
+  //      verifies model.bin against a recorded SHA-256.
+  bad.push(...modelRevisionPins(ROOT));
+
   // (6) …and the terminal's npm lock, which every terminal image installs from (`npm ci`), carries
   //     none either: package.json points sharp at its own stand-in (clients/terminal/no-image-backend,
   //     byte-held to the bot's by the parity fact no-image-backend-terminal), so no stage, build
@@ -802,6 +807,76 @@ export function dockerfileSupplyChain(root) {
       }
     }
   }
+  return errs;
+}
+
+// The model weights baked into published images are external bytes like any other input, and a repo
+// id alone resolves them at whatever the Hugging Face repo's default revision holds on build day.
+// Every fetch site pins the exact commit — and the load sites pin the SAME commit, because a pin
+// that stops at the bake only looks pinned while the runtime re-fetches the mutable ref. The
+// transcription overlays verify the downloaded model.bin against a recorded SHA-256, the same
+// discipline the uv/aws-cli pins apply to their downloads.
+const HEX40 = /^[0-9a-f]{40}$/;
+const HEX64 = /^[0-9a-f]{64}$/;
+export function modelRevisionPins(root) {
+  const errs = [];
+  const read = (f) => readFileSync(join(root, f), "utf8");
+
+  // 1. any Dockerfile that bakes faster-whisper weights: commit pin, byte verification, and the
+  //    ENV that threads the pin into the container the service loads from.
+  for (const f of trackedFiles(root).filter(isDockerfile)) {
+    let text;
+    try { text = read(f); } catch { continue; }
+    if (!text.includes("download_model(")) continue;
+    const arg = text.match(/^ARG MODEL_REVISION=([0-9a-f]+)\s*$/m);
+    if (!arg) errs.push(`${f}: bakes faster-whisper weights with no ARG MODEL_REVISION commit pin — the download resolves the model repo's mutable default revision`);
+    else if (!HEX40.test(arg[1])) errs.push(`${f}: ARG MODEL_REVISION=${arg[1]} is not a 40-hex commit id`);
+    const sum = text.match(/^ARG MODEL_BIN_SHA256=([0-9a-f]+)\s*$/m);
+    if (!sum) errs.push(`${f}: the baked model.bin has no ARG MODEL_BIN_SHA256 to verify the downloaded bytes against`);
+    else if (!HEX64.test(sum[1])) errs.push(`${f}: ARG MODEL_BIN_SHA256=${sum[1]} is not a sha256 digest`);
+    if (!/MODEL_REVISION=\$\{MODEL_REVISION\}/.test(text))
+      errs.push(`${f}: pins the bake but does not ENV MODEL_REVISION into the container — the service would load a different revision than it baked`);
+    for (const line of text.replace(/\\\r?\n/g, " ").split(/\r?\n/)) {
+      if (!line.includes("download_model(")) continue;
+      if (!/revision=/.test(line)) errs.push(`${f}: download_model passes no revision — the bake is not byte-stable`);
+      if (!/sha256sum\s+-c/.test(line)) errs.push(`${f}: the download_model RUN does not verify model.bin with sha256sum -c`);
+    }
+  }
+
+  // 2. the pyannote bake/load pair: one pin, threaded into every from_pretrained, identical on
+  //    both sides (a bake pin and a runtime pin that drift re-download at every startup).
+  const PINNED_FETCHERS = [
+    ["core/meetings/modules/mixed-pipeline/src/pyannote-segmenter.ts", "PYANNOTE_MODEL_REVISION"],
+    ["core/meetings/services/bot/warm-hf-cache.mjs", "MODEL_REVISION"],
+  ];
+  const pins = new Map();
+  for (const [f, constName] of PINNED_FETCHERS) {
+    let text;
+    try { text = read(f); } catch { continue; }
+    const pin = text.match(new RegExp(`(?:export const |const )${constName} = '([0-9a-f]+)'`));
+    if (!pin) errs.push(`${f}: fetches the diarization model with no ${constName} commit pin — the fetch resolves the repo's mutable default revision`);
+    else if (!HEX40.test(pin[1])) errs.push(`${f}: ${constName}='${pin[1]}' is not a 40-hex commit id`);
+    else pins.set(f, pin[1]);
+    const loads = (text.match(/from_pretrained\(/g) || []).length;
+    const pinnedLoads = (text.match(new RegExp(`revision: ${constName}`, "g")) || []).length;
+    if (loads > pinnedLoads)
+      errs.push(`${f}: ${loads - pinnedLoads} from_pretrained call(s) pass no revision — an unpinned load resolves a different revision than the bake`);
+    if (f.endsWith("warm-hf-cache.mjs") && !/MODEL_FILE_SHA256 = \{[\s\S]*[0-9a-f]{64}/.test(text))
+      errs.push(`${f}: the bake verifies no file checksums — MODEL_FILE_SHA256 is absent or records no digest`);
+  }
+  if (pins.size === 2 && pins.get(PINNED_FETCHERS[0][0]) !== pins.get(PINNED_FETCHERS[1][0]))
+    errs.push(`${PINNED_FETCHERS[0][0]} and ${PINNED_FETCHERS[1][0]} pin different commits — the runtime load would miss the baked cache and re-download at every startup`);
+
+  // 3. the transcription service: it must load the revision its image baked (MODEL_REVISION env).
+  const STT_MAIN = "core/meetings/services/transcription/src/transcription/main.py";
+  try {
+    const text = read(STT_MAIN);
+    if (!/MODEL_REVISION = os\.getenv\("MODEL_REVISION"\)/.test(text))
+      errs.push(`${STT_MAIN}: does not read MODEL_REVISION — the service cannot load the revision its image baked`);
+    if (!/model_kwargs\["revision"\] = MODEL_REVISION/.test(text))
+      errs.push(`${STT_MAIN}: does not pass the pinned revision to WhisperModel — an image baked at a pinned commit would load the repo's mutable ref instead`);
+  } catch { /* the service file is optional for this gate */ }
+
   return errs;
 }
 
