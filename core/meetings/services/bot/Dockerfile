@@ -7,8 +7,9 @@
 # @vexa/transcribe-whisper, records via @vexa/recording, then dies.
 #
 # Two stages, BOTH on `vexa/meet-join-env:dev` (the published Playwright +
-# humanized-X11 env, node 26 + pinned pnpm, chromium prebaked in /ms-playwright):
-#   • builder  — pinned pnpm, install the whole v0.12 workspace, build @vexa/bot
+# humanized-X11 env, node 26 + corepack (installed by the env image), chromium
+# prebaked in /ms-playwright):
+#   • builder  — corepack pnpm, install the whole v0.12 workspace, build @vexa/bot
 #                and its workspace deps (pnpm --filter @vexa/bot... build).
 #   • runtime  — same base, carry the built workspace tree + node_modules, add the
 #                bot's own audio deps (pulseaudio/fluxbox), run node dist/index.js
@@ -37,18 +38,8 @@ ENV PNPM_HOME=/pnpm \
     # the segmenter runs CPU and the smoke/gmeet path never loads it anyway.
     CI=1
 
-# pnpm pinned to the workspace's packageManager (pnpm@11.7.0). Node 26 (the 1.66.1 base) ships no
-# corepack in the distribution, and the env image removes npm on purpose, so pnpm comes from its
-# registry tarball — self-contained (its dependencies are bundled, no npm needed) — verified against
-# the digest npm's registry records for 11.7.0 (dist.integrity, hex), the same fetch-pinned-and-verify
-# shape as the aws CLI below and uv in the service images.
-RUN curl -fsSL -o /tmp/pnpm.tgz https://registry.npmjs.org/pnpm/-/pnpm-11.7.0.tgz \
-    && echo "19cc852c120c7125760f2443ee6be0ca5b40f9f50598de1a09a1f177503e010e57c23c77646e01e761de59bf874fb22a3398c33ab9691fc13eb946b6f0f4d620  /tmp/pnpm.tgz" | sha512sum -c - \
-    && install -d /pnpm \
-    && tar -xzf /tmp/pnpm.tgz -C /pnpm --strip-components=1 \
-    && ln -s /pnpm/bin/pnpm.mjs /usr/local/bin/pnpm \
-    && rm /tmp/pnpm.tgz \
-    && pnpm --version
+# pnpm pinned to the workspace's packageManager (pnpm@11.7.0) via corepack.
+RUN corepack enable && corepack prepare pnpm@11.7.0 --activate && pnpm --version
 
 WORKDIR /build
 
