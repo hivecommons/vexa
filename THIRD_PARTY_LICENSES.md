@@ -73,7 +73,7 @@ file in the runtime package (`seccomp-userns.LICENSE.txt`; the parity fact
 
 | Artifact | Version (revision) | License | Source | Baked into | In-image path |
 | --- | --- | --- | --- | --- | --- |
-| `onnx-community/pyannote-segmentation-3.0` | `main` | MIT | [huggingface.co](https://huggingface.co/onnx-community/pyannote-segmentation-3.0) | `vexaai/vexa-bot`, `vexaai/vexa-lite` | `/opt/hf-cache/LICENSE.pyannote-segmentation-3.0` |
+| `onnx-community/pyannote-segmentation-3.0` | `733a93b6473d019a773298e08cefa686894b1854` | MIT | [huggingface.co](https://huggingface.co/onnx-community/pyannote-segmentation-3.0) | `vexaai/vexa-bot`, `vexaai/vexa-lite` | `/opt/hf-cache/LICENSE.pyannote-segmentation-3.0` |
 
 **`onnx-community/pyannote-segmentation-3.0`** — the mixed (Zoom/Teams) speaker-diarization
 lane segments speakers with this model, loaded OFFLINE from an image-baked HuggingFace cache

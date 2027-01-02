@@ -78,14 +78,34 @@ STORAGE_PUBLISHED := ""|vexa-access-key|vexa-secret-key|minioadmin|changeme|chan
 # to it — transcripts work out of the box, slower but real. The client sends model=whisper-1 (the
 # OpenAI id); the service accepts any model id and serves WHISPER_MODEL, which it reads as
 # MODEL_SIZE: a faster-whisper size (tiny.en, small) or a Hugging Face repo id. The image bakes
-# `small`, so WHISPER_MODEL=small starts with no download; any other model is fetched from Hugging
-# Face on first start into the container. The image is pinned by tag and digest
-# (main-<sha>-quorum, never the moving main-quorum tag).
-LOCAL_STT        ?=
+# `small` at a pinned Hugging Face commit (MODEL_REVISION in the quorum overlay) and exports that
+# revision, so WHISPER_MODEL=small starts with no download and loads exactly the baked snapshot;
+# any other model is fetched from Hugging Face on first start into the container, with the baked
+# revision cleared below (that commit exists only in the baked model's repo — resolving another
+# model at it fails the load and the sidecar never turns healthy). Point WHISPER_IMAGE at the GPU
+# quorum image (which bakes base.en) together with WHISPER_BAKED_MODEL=base.en. The image is
+# pinned by tag and digest (main-<sha>-quorum, never the moving main-quorum tag).
+LOCAL_STT         ?=
 WHISPER_CONTAINER ?= vexa-lite-whisper
-WHISPER_IMAGE    ?= ghcr.io/hivecommons/vexa-transcription-cpu:main-6800ef1-quorum@sha256:175d9530cfb27769843c66ff182b203c0f08c7033003ea45c675cc2f536d18f7
-WHISPER_MODEL    ?= Systran/faster-whisper-tiny.en
-HOST_STT_PORT    ?= 8083
+WHISPER_IMAGE     ?= ghcr.io/hivecommons/vexa-transcription-cpu:main-6800ef1-quorum@sha256:175d9530cfb27769843c66ff182b203c0f08c7033003ea45c675cc2f536d18f7
+WHISPER_MODEL     ?= Systran/faster-whisper-tiny.en
+WHISPER_BAKED_MODEL ?= small
+# WHISPER_REVISION pins a non-baked WHISPER_MODEL at a commit you choose (empty = the model's
+# moving default ref, the historic behavior); re-resolve it from
+# https://huggingface.co/api/models/<repo>/tree/main when you bump a pin.
+WHISPER_REVISION  ?=
+HOST_STT_PORT     ?= 8083
+
+# MODEL_REVISION for the sidecar: serving the baked model keeps the revision the image bakes (no
+# -e, so the image ENV applies); serving anything else must clear it — the service reads an empty
+# MODEL_REVISION as unset — unless the operator pinned their own WHISPER_REVISION.
+ifneq ($(strip $(WHISPER_REVISION)),)
+whisper_revision_env := -e MODEL_REVISION=$(WHISPER_REVISION)
+else ifeq ($(WHISPER_MODEL),$(WHISPER_BAKED_MODEL))
+whisper_revision_env :=
+else
+whisper_revision_env := -e MODEL_REVISION=
+endif
 
 define set_tag
 	@echo "Setting '$(1)' → $(2)..."
@@ -284,12 +304,13 @@ up: preflight storage-up
 		if ! docker ps -q -f name=$(WHISPER_CONTAINER) | grep -q .; then \
 			docker rm -f $(WHISPER_CONTAINER) 2>/dev/null || true; \
 			docker run -d --name $(WHISPER_CONTAINER) --network $(NETWORK) --restart unless-stopped \
-				-e MODEL_SIZE=$(WHISPER_MODEL) -e DEVICE=cpu -e COMPUTE_TYPE=int8 \
+				-e MODEL_SIZE=$(WHISPER_MODEL) -e DEVICE=cpu -e COMPUTE_TYPE=int8 $(whisper_revision_env) \
 				-p $(HOST_STT_PORT):8000 \
 				$(WHISPER_IMAGE) > /dev/null; \
 		fi; \
 		echo "  Waiting for the STT model to load (up to 3 min)..."; \
-		for i in $$(seq 1 36); do curl -sf -o /dev/null http://localhost:$(HOST_STT_PORT)/health 2>/dev/null && break; sleep 5; done; \
+		STT_OK=0; for i in $$(seq 1 36); do curl -sf -o /dev/null http://localhost:$(HOST_STT_PORT)/health 2>/dev/null && { STT_OK=1; break; }; sleep 5; done; \
+		[ "$$STT_OK" = 1 ] || { echo "  ✗ local STT: did not become healthy in 3 min (docker logs $(WHISPER_CONTAINER) shows why)"; exit 1; }; \
 		TX_URL=http://$(WHISPER_CONTAINER):8000; TX_TOKEN=; \
 		echo "  ✓ local STT ready — routing transcription to $$TX_URL (model $(WHISPER_MODEL))"; \
 	fi; \
