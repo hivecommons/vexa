@@ -148,9 +148,9 @@ Their allow-file suppressions are the `node:22-trixie-slim` section's entries, n
 images ship npm at the same `/usr/local` path, so one set of entries covers both.
 
 The tag never changes, so the base keeps them. `Dockerfile.env` upgrades the Ubuntu packages and deletes npm, and
-`vexa-bot` and `vexa-meet-join-env` scan clean. Lite upgrades the Ubuntu packages but keeps npm, which it uses while
-building; this repository does not build or scan Lite's image. npm 12.2.3 still requests `tar` 7, and these findings
-are fixed only in `tar` 8.
+`vexa-bot` and `vexa-meet-join-env` scan clean. Lite upgrades the Ubuntu packages, uses npm only while building, and
+removes it in the final stage ([#172](https://github.com/hivecommons/vexa/pull/172)); this repository does not
+build or scan Lite's image. npm 12.2.3 still requests `tar` 7, and these findings are fixed only in `tar` 8.
 
 This base and Playwright's npm package are upgraded together because Playwright expects its matching browser build.
 
