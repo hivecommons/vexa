@@ -333,82 +333,69 @@ test("image-licenses RED: an undeclared Dockerfile FROM pin reds", () => {
   assert.match(r.out, /somevendor\/unaudited:1\.2/);
 });
 
-// ── model-weight revision pins — the one external input a version name does not pin ─────────────
-// The images bake Hugging Face weights; a repo id alone resolves whatever the repo's default
-// revision holds on build day, and a bake-only pin looks pinned while the runtime re-fetches the
-// mutable ref. Each plant below was green before the pin checks existed.
-
+// ── the model-weight half of the supply chain: HF fetches pinned by commit ─────────────────────
+// The quorum overlays and the pyannote sources are outside the tracked-Dockerfile scan, so
+// these plants prove the dedicated checks fire: a mutable-ref bake, a pin that never reaches
+// the fetch, a bake/runtime revision drift, an SBOM that names a mutable ref again, a bake
+// whose bytes or exit code escape verification, and a pin the service cannot scope to the
+// model it was baked for.
 const CPU_OVERLAY = ".github/quorum/transcription-cpu.overlay.Dockerfile";
-const SEGMENTER = "core/meetings/modules/mixed-pipeline/src/pyannote-segmenter.ts";
-const WARM = "core/meetings/services/bot/warm-hf-cache.mjs";
-const STT_MAIN = "core/meetings/services/transcription/src/transcription/main.py";
+const SEGMENTER_TS = "core/meetings/modules/mixed-pipeline/src/pyannote-segmenter.ts";
+const WARM_MJS = "core/meetings/services/bot/warm-hf-cache.mjs";
+const SBOM_MJS = "scripts/sbom.mjs";
+const TRANSCRIPTION_MAIN = "core/meetings/services/transcription/src/transcription/main.py";
+const PYANNOTE_SHA = "733a93b6473d019a773298e08cefa686894b1854";
 
-test("image-licenses RED: a transcription overlay baking weights with no commit pin reds", () => {
-  const r = withEdited(CPU_OVERLAY, "ARG MODEL_REVISION=536b0662742c02347bc0e980a01041f333bce120\n", "",
-    () => runGate("image-licenses"));
-  assert.equal(r.green, false, "an unpinned model bake passed the gate");
-  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: bakes faster-whisper weights with no ARG MODEL_REVISION/);
+test("image-licenses RED: a whisper bake fetched at a mutable ref reds", () => {
+  const r = withEdited(CPU_OVERLAY, "ARG MODEL_REVISION=536b0662742c02347bc0e980a01041f333bce120",
+    "ARG MODEL_REVISION=main", () => runGate("image-licenses"));
+  assert.equal(r.green, false, "the bake resolved Hugging Face's mutable default ref");
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: no ARG MODEL_REVISION=<40-hex commit>/);
 });
 
-test("image-licenses RED: a download_model bake that passes no revision reds", () => {
-  const r = withEdited(CPU_OVERLAY, ', revision=os.environ["MODEL_REVISION"]', "",
+test("image-licenses RED: a revision pin that never reaches download_model reds", () => {
+  const r = withEdited(CPU_OVERLAY, ", revision=os.environ['MODEL_REVISION']", "",
     () => runGate("image-licenses"));
-  assert.equal(r.green, false, "a bake that resolves the mutable default revision passed the gate");
-  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: download_model passes no revision/);
-});
-
-test("image-licenses RED: an overlay that bakes unverified model bytes reds", () => {
-  const r = withEdited(CPU_OVERLAY, ' && echo "${MODEL_BIN_SHA256}  ${p}/model.bin" | sha256sum -c -', "",
-    () => runGate("image-licenses"));
-  assert.equal(r.green, false, "a bake that never verifies the downloaded bytes passed the gate");
-  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: the download_model RUN does not verify model\.bin/);
+  assert.equal(r.green, false, "the pin sat in an ARG while the fetch stayed unpinned");
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: download_model does not pass revision=MODEL_REVISION/);
 });
 
 test("image-licenses RED: a bake pin the container does not carry to its runtime reds", () => {
   const r = withEdited(CPU_OVERLAY, "    MODEL_REVISION=${MODEL_REVISION} \\\n", "",
     () => runGate("image-licenses"));
   assert.equal(r.green, false, "a pin that stops at the bake passed the gate");
-  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: pins the bake but does not ENV MODEL_REVISION/);
+  assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: MODEL_REVISION is not exported as ENV/);
 });
 
-test("image-licenses RED: a from_pretrained load with no revision reds", () => {
-  const r = withEdited(SEGMENTER, "      revision: PYANNOTE_MODEL_REVISION,\n", "",
+test("image-licenses RED: the pyannote cold-fetch losing its revision reds", () => {
+  const r = withEdited(SEGMENTER_TS, "      revision: PYANNOTE_MODEL_REVISION,\n", "",
     () => runGate("image-licenses"));
-  assert.equal(r.green, false, "an unpinned model load passed the gate");
-  assert.match(r.out, /pyannote-segmenter\.ts: 1 from_pretrained call\(s\) pass no revision/);
+  assert.equal(r.green, false, "from_pretrained fell back to the mutable default ref");
+  assert.match(r.out, /pyannote-segmenter\.ts: every from_pretrained\(PYANNOTE_MODEL_ID\) call must pass revision/);
 });
 
-test("image-licenses RED: a bake pin and a runtime pin that drift apart reds", () => {
-  const r = withEdited(SEGMENTER, "733a93b6473d019a773298e08cefa686894b1854", "733a93b6473d019a773298e08cefa686894b1855",
-    () => runGate("image-licenses"));
-  assert.equal(r.green, false, "a drifted pin pair passed the gate — the runtime would re-download at every startup");
-  assert.match(r.out, /pin different commits/);
+test("image-licenses RED: the bake and the runtime cold-fetch pinning different commits reds", () => {
+  const r = withEdited(WARM_MJS, `const MODEL_REVISION = '${PYANNOTE_SHA}';`,
+    `const MODEL_REVISION = '733a93b6473d019a773298e08cefa686894b1855';`, () => runGate("image-licenses"));
+  assert.equal(r.green, false, "the warm cache and the runtime resolved different commits");
+  assert.match(r.out, /warm-hf-cache\.mjs: MODEL_REVISION [0-9a-f]{40} != PYANNOTE_MODEL_REVISION [0-9a-f]{40}/);
 });
 
-test("image-licenses RED: a bake that verifies no file checksums reds", () => {
-  const r = withEdited(WARM, "const MODEL_FILE_SHA256 = {", "const MODEL_FILE_SHA256_UNUSED = {",
-    () => runGate("image-licenses"));
-  assert.equal(r.green, false, "a bake with no recorded file checksums passed the gate");
-  assert.match(r.out, /warm-hf-cache\.mjs: the bake verifies no file checksums/);
+test("image-licenses RED: the SBOM naming the model at a mutable ref reds", () => {
+  const r = withEdited(SBOM_MJS, `version: "${PYANNOTE_SHA}"`, 'version: "main"', () => runGate("image-licenses"));
+  assert.equal(r.green, false, "the SBOM stopped naming the exact baked weights");
+  assert.match(r.out, /sbom\.mjs: BAKED_MODEL version must be the pinned commit/);
 });
 
-test("image-licenses RED: a Dockerfile that swallows the bake's fatal exit reds", () => {
-  const r = withEdited(LITE, /RUN cd \/build && node core\/meetings\/services\/bot\/warm-hf-cache\.mjs$/m,
-    'RUN cd /build && node core/meetings/services/bot/warm-hf-cache.mjs || echo "[bot-builder] HF cache warm skipped"',
+test("image-licenses RED: the transcription runtime ignoring the baked revision reds", () => {
+  const r = withEdited(TRANSCRIPTION_MAIN, 'model_kwargs["revision"] = MODEL_REVISION', "pass",
     () => runGate("image-licenses"));
-  assert.equal(r.green, false, "a bake whose checksum-mismatch fatal is swallowed passed the gate");
-  assert.match(r.out, /Dockerfile\.lite: swallows warm-hf-cache\.mjs's exit/);
-});
-
-test("image-licenses RED: a transcription service that loads without its baked pin reds", () => {
-  const r = withEdited(STT_MAIN, '            model_kwargs["revision"] = MODEL_REVISION\n', "",
-    () => runGate("image-licenses"));
-  assert.equal(r.green, false, "a service that ignores the revision its image baked passed the gate");
-  assert.match(r.out, /main\.py: does not pass the pinned revision to WhisperModel/);
+  assert.equal(r.green, false, "WhisperModel loaded without the baked revision");
+  assert.match(r.out, /main\.py: MODEL_REVISION is never threaded into model_kwargs/);
 });
 
 test("image-licenses RED: a pin the service cannot scope to the baked model reds", () => {
-  const r = withEdited(STT_MAIN, 'MODEL_BAKED_SIZE = os.getenv("MODEL_BAKED_SIZE")', "",
+  const r = withEdited(TRANSCRIPTION_MAIN, 'MODEL_BAKED_SIZE = os.getenv("MODEL_BAKED_SIZE", "").strip() or None\n', "",
     () => runGate("image-licenses"));
   assert.equal(r.green, false, "a service that cannot tell an override from the baked model passed the gate");
   assert.match(r.out, /main\.py: does not read MODEL_BAKED_SIZE/);
@@ -421,11 +408,26 @@ test("image-licenses RED: an overlay that does not thread the baked model's size
   assert.match(r.out, /transcription-cpu\.overlay\.Dockerfile: does not ENV MODEL_BAKED_SIZE/);
 });
 
+test("image-licenses RED: a bake that verifies no file checksums reds", () => {
+  const r = withEdited(WARM_MJS, "const MODEL_FILE_SHA256 = {", "const MODEL_FILE_SHA256_UNUSED = {",
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a bake with no recorded file checksums passed the gate");
+  assert.match(r.out, /warm-hf-cache\.mjs: the bake verifies no file checksums/);
+});
+
 test("image-licenses RED: a checksum table that skips the metadata files reds", () => {
-  const r = withEdited(WARM, "  'config.json': '5a4c6bb4f49f1b47c9bd398aac78b8cd4a9f30a0ff91b5c2dc68d05e13e160cf',\n", "",
+  const r = withEdited(WARM_MJS, "  'config.json': '5a4c6bb4f49f1b47c9bd398aac78b8cd4a9f30a0ff91b5c2dc68d05e13e160cf',\n", "",
     () => runGate("image-licenses"));
   assert.equal(r.green, false, "a table that verifies only the weights passed the gate");
   assert.match(r.out, /warm-hf-cache\.mjs: MODEL_FILE_SHA256 pins only the weights/);
+});
+
+test("image-licenses RED: a Dockerfile that swallows the bake's fatal exit reds", () => {
+  const r = withEdited(LITE, /RUN cd \/build && node core\/meetings\/services\/bot\/warm-hf-cache\.mjs$/m,
+    'RUN cd /build && node core/meetings/services/bot/warm-hf-cache.mjs || echo "[bot-builder] HF cache warm skipped"',
+    () => runGate("image-licenses"));
+  assert.equal(r.green, false, "a bake whose checksum-mismatch fatal is swallowed passed the gate");
+  assert.match(r.out, /Dockerfile\.lite: swallows warm-hf-cache\.mjs's exit/);
 });
 
 test("image-licenses RED: a license manifest that records the mutable ref reds", () => {

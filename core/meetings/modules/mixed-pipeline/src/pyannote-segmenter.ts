@@ -34,15 +34,14 @@ import { describeOnnxThreads, onnxSessionOptions, resolveOnnxThreads } from './o
 const SAMPLE_RATE = 16_000;
 /** The chosen ORT thread count is logged once per process, not per segmenter. */
 let loggedOnnxThreads = false;
-const PYANNOTE_MODEL_ID = 'onnx-community/pyannote-segmentation-3.0';
+export const PYANNOTE_MODEL_ID = 'onnx-community/pyannote-segmentation-3.0';
 /**
- * The exact commit of the model repo every fetch resolves — this loader, the build-time bake
- * (core/meetings/services/bot/warm-hf-cache.mjs) and the SBOM all pin it, so a rebuilt image
- * bakes the same weights and a cold fetch (a bot whose bake was skipped) cannot drift to
- * whatever the repo's mutable `main` ref holds that day. It is also what makes the offline
- * cache lookup hit: the bake and this load must ask for the same revision or the runtime
- * re-downloads. Bump deliberately, in lockstep with a model upgrade, and re-resolve the
- * recorded file checksums in warm-hf-cache.mjs with it.
+ * The exact commit of the model repo every load resolves — the image bake
+ * (`core/meetings/services/bot/warm-hf-cache.mjs`), this runtime cold-fetch, and the SBOM
+ * all carry it. `from_pretrained` defaults to the repo's mutable default ref, so without a
+ * pin the same build can bake different weights after the upstream repo moves its ref, and
+ * a cold-fetching pod loads whatever that ref holds on the day. Bump this deliberately, in
+ * lockstep with a model upgrade, together with the SBOM version.
  */
 export const PYANNOTE_MODEL_REVISION = '733a93b6473d019a773298e08cefa686894b1854';
 const WINDOW_SAMPLES = 10 * SAMPLE_RATE;            // 160_000

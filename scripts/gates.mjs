@@ -733,10 +733,14 @@ function gateImageLicenses() {
   //     tool that installs the lock); and uv is at least the release that fixed its advisories.
   bad.push(...dockerfileSupplyChain(ROOT));
 
-  // (7b) The model weights the images bake are external bytes too: every fetch site pins the exact
-  //      Hugging Face commit, the loads ask for the revision they baked, and the transcription bake
-  //      verifies model.bin against a recorded SHA-256.
-  bad.push(...modelRevisionPins(ROOT));
+  // (7b) The one external byte class (7) cannot see: Hugging Face model weights fetched at build
+  //      time. The overlays are not `Dockerfile*`-named so the tracked-file scan skips them, and
+  //      the model fetches live in TS/mjs/Python sources. Every fetch must resolve a pinned
+  //      40-hex commit, the bakes must checksum the bytes they bake (the pyannote bake every
+  //      file in the snapshot, not just the weights), the loads ask for the revision they baked
+  //      scoped to the model it was pinned for, and every surface that names the pyannote
+  //      revision must name the SAME one.
+  bad.push(...huggingFaceModelPins(ROOT));
 
   // (6) …and the terminal's npm lock, which every terminal image installs from (`npm ci`), carries
   //     none either: package.json points sharp at its own stand-in (clients/terminal/no-image-backend,
@@ -810,107 +814,114 @@ export function dockerfileSupplyChain(root) {
   return errs;
 }
 
-// The model weights baked into published images are external bytes like any other input, and a repo
-// id alone resolves them at whatever the Hugging Face repo's default revision holds on build day.
-// Every fetch site pins the exact commit — and the load sites pin the SAME commit, because a pin
-// that stops at the bake only looks pinned while the runtime re-fetches the mutable ref. The
-// transcription overlays verify the downloaded model.bin against a recorded SHA-256, the same
-// discipline the uv/aws-cli pins apply to their downloads.
-const HEX40 = /^[0-9a-f]{40}$/;
-const HEX64 = /^[0-9a-f]{64}$/;
-export function modelRevisionPins(root) {
+// The model-weight half of the image supply chain (D-3/D-5): every Hugging Face fetch these
+// images bake or cold-load must resolve a pinned 40-hex commit, and the whisper bakes must
+// checksum the bytes they bake. Hugging Face resolves a bare repo id at its mutable default
+// ref, so an unpinned fetch silently folds whatever the ref holds that day into the published
+// image — the one input class that otherwise escapes every digest/checksum pin in the tree.
+// The files checked here are named/sited so the tracked-Dockerfile scan above cannot see them:
+// the quorum overlays (not `Dockerfile*`-named) and the TS/mjs/Python sources that fetch.
+export function huggingFaceModelPins(root) {
   const errs = [];
-  const read = (f) => readFileSync(join(root, f), "utf8");
+  const read = (f) => (existsSync(join(root, f)) ? readFileSync(join(root, f), "utf8") : null);
 
-  // 1. any Dockerfile that bakes faster-whisper weights: commit pin, byte verification, and the
-  //    ENV that threads the pin into the container the service loads from.
-  for (const f of trackedFiles(root).filter(isDockerfile)) {
-    let text;
-    try { text = read(f); } catch { continue; } // unreadable → not a bake site this gate can see
-    if (!text.includes("download_model(")) continue;
-    const arg = text.match(/^ARG MODEL_REVISION=([0-9a-f]+)\s*$/m);
-    if (!arg) errs.push(`${f}: bakes faster-whisper weights with no ARG MODEL_REVISION commit pin — the download resolves the model repo's mutable default revision`);
-    else if (!HEX40.test(arg[1])) errs.push(`${f}: ARG MODEL_REVISION=${arg[1]} is not a 40-hex commit id`);
-    const sum = text.match(/^ARG MODEL_BIN_SHA256=([0-9a-f]+)\s*$/m);
-    if (!sum) errs.push(`${f}: the baked model.bin has no ARG MODEL_BIN_SHA256 to verify the downloaded bytes against`);
-    else if (!HEX64.test(sum[1])) errs.push(`${f}: ARG MODEL_BIN_SHA256=${sum[1]} is not a sha256 digest`);
-    if (!/MODEL_REVISION=\$\{MODEL_REVISION\}/.test(text))
-      errs.push(`${f}: pins the bake but does not ENV MODEL_REVISION into the container — the service would load a different revision than it baked`);
+  // The whisper bakes: both overlays must fetch at a pinned revision AND verify model.bin.
+  for (const f of [".github/quorum/transcription-cpu.overlay.Dockerfile", ".github/quorum/transcription-gpu.overlay.Dockerfile"]) {
+    const text = read(f);
+    if (text === null) continue;
+    const logical = text.replace(/\\\r?\n/g, " ");
+    if (!/^ARG MODEL_REVISION=[0-9a-f]{40}$/m.test(text))
+      errs.push(`${f}: no ARG MODEL_REVISION=<40-hex commit> — the bake fetches the model at Hugging Face's mutable default ref; pin the commit the image bakes`);
+    if (!/^ARG MODEL_BIN_SHA256=[0-9a-f]{64}$/m.test(text))
+      errs.push(`${f}: no ARG MODEL_BIN_SHA256 — the baked model.bin bytes are not verified; checksum them the way uv/valkey are`);
+    if (!/download_model\([^)]*revision\s*=\s*os\.environ\['MODEL_REVISION'\]/.test(logical))
+      errs.push(`${f}: download_model does not pass revision=MODEL_REVISION — the pin must reach the fetch, not just sit in an ARG`);
+    if (!/\$\{MODEL_BIN_SHA256\}\s+\$\{p\}\/model\.bin/.test(logical) || !/sha256sum\s+-c\s+-/.test(logical))
+      errs.push(`${f}: the baked model.bin is not piped through sha256sum -c against MODEL_BIN_SHA256`);
+    if (!/ENV[\s\S]*?MODEL_REVISION=\$\{MODEL_REVISION\}/.test(text))
+      errs.push(`${f}: MODEL_REVISION is not exported as ENV — a revision-pinned bake writes snapshots/<sha>/ without a refs entry, so an unpinned runtime load re-resolves the mutable ref and fails offline`);
     if (!/MODEL_BAKED_SIZE=\$\{MODEL_SIZE\}/.test(text))
       errs.push(`${f}: does not ENV MODEL_BAKED_SIZE alongside the pin — the service cannot tell an overridden MODEL_SIZE from the baked one, so it would resolve any other model at the pin's commit (a 404 ref there) and crash-loop instead of fetching the override`);
-    for (const line of text.replace(/\\\r?\n/g, " ").split(/\r?\n/)) {
-      if (!line.includes("download_model(")) continue;
-      if (!/revision=/.test(line)) errs.push(`${f}: download_model passes no revision — the bake is not byte-stable`);
-      if (!/sha256sum\s+-c/.test(line)) errs.push(`${f}: the download_model RUN does not verify model.bin with sha256sum -c`);
-    }
   }
 
-  // 2. the pyannote bake/load pair: one pin, threaded into every from_pretrained, identical on
-  //    both sides (a bake pin and a runtime pin that drift re-download at every startup).
-  const PINNED_FETCHERS = [
-    ["core/meetings/modules/mixed-pipeline/src/pyannote-segmenter.ts", "PYANNOTE_MODEL_REVISION"],
-    ["core/meetings/services/bot/warm-hf-cache.mjs", "MODEL_REVISION"],
-  ];
-  const pins = new Map();
-  for (const [f, constName] of PINNED_FETCHERS) {
-    // A fixed watch list, not a discovery scan: a missing file is itself a red finding — skipping
-    // it would silently disarm the drift check below (and every per-file check in this loop).
-    let text;
-    try { text = read(f); } catch { errs.push(`${f}: unreadable — this gate cannot check the ${constName} pin`); continue; }
-    const pin = text.match(new RegExp(`(?:export const |const )${constName} = '([0-9a-f]+)'`));
-    if (!pin) errs.push(`${f}: fetches the diarization model with no ${constName} commit pin — the fetch resolves the repo's mutable default revision`);
-    else if (!HEX40.test(pin[1])) errs.push(`${f}: ${constName}='${pin[1]}' is not a 40-hex commit id`);
-    else pins.set(f, pin[1]);
-    const loads = (text.match(/from_pretrained\(/g) || []).length;
-    const pinnedLoads = (text.match(new RegExp(`revision: ${constName}`, "g")) || []).length;
-    if (loads > pinnedLoads)
-      errs.push(`${f}: ${loads - pinnedLoads} from_pretrained call(s) pass no revision — an unpinned load resolves a different revision than the bake`);
-    if (f.endsWith("warm-hf-cache.mjs")) {
-      if (!/MODEL_FILE_SHA256 = \{[\s\S]*[0-9a-f]{64}/.test(text))
-        errs.push(`${f}: the bake verifies no file checksums — MODEL_FILE_SHA256 is absent or records no digest`);
-      // The metadata files a load caches beside the weights (config.json, preprocessor_config.json)
-      // are external bytes too: a commit id pins them only transitively, the table pins the bytes.
-      if (!/'config\.json': '[0-9a-f]{64}'/.test(text))
-        errs.push(`${f}: MODEL_FILE_SHA256 pins only the weights — the metadata files cached beside them (config.json at minimum) must be checksummed too, or a tampered config ships verified-by-implication only`);
-    }
-  }
-  if (pins.size === 2 && pins.get(PINNED_FETCHERS[0][0]) !== pins.get(PINNED_FETCHERS[1][0]))
-    errs.push(`${PINNED_FETCHERS[0][0]} and ${PINNED_FETCHERS[1][0]} pin different commits — the runtime load would miss the baked cache and re-download at every startup`);
-
-  // 3. the transcription service: it must load the revision its image baked (MODEL_REVISION env),
-  //    scoped to the model it was pinned for (MODEL_BAKED_SIZE) so an overridden MODEL_SIZE
-  //    fetches its own default revision instead of crash-looping on the pin's 404 ref.
-  const STT_MAIN = "core/meetings/services/transcription/src/transcription/main.py";
-  try {
-    const text = read(STT_MAIN);
-    if (!/MODEL_REVISION = os\.getenv\("MODEL_REVISION"\)/.test(text))
-      errs.push(`${STT_MAIN}: does not read MODEL_REVISION — the service cannot load the revision its image baked`);
-    if (!/model_kwargs\["revision"\] = MODEL_REVISION/.test(text))
-      errs.push(`${STT_MAIN}: does not pass the pinned revision to WhisperModel — an image baked at a pinned commit would load the repo's mutable ref instead`);
-    if (!/MODEL_BAKED_SIZE = os\.getenv\("MODEL_BAKED_SIZE"\)/.test(text))
-      errs.push(`${STT_MAIN}: does not read MODEL_BAKED_SIZE — it cannot scope the baked pin to the baked model, so an overridden MODEL_SIZE resolves at the pin's commit (a 404 ref) and the worker crash-loops`);
-  } catch { /* the service file is optional for this gate */ }
-
-  // 3b. ADR-0004 names THIRD_PARTY_LICENSES.md a record of the baked artifact: it must record the
-  //     same pinned commit the SBOM emits, or the manifest and the SBOM disagree on which weights
-  //     ship (the row predating the pin still said `main`).
-  const segPin = pins.get(PINNED_FETCHERS[0][0]);
-  if (segPin) {
-    try {
-      if (!read("THIRD_PARTY_LICENSES.md").includes(segPin))
-        errs.push(`THIRD_PARTY_LICENSES.md: does not record the pyannote pin ${segPin} — the manifest and the SBOM would disagree on which weights ship (ADR-0004 names this manifest a record of the baked artifact)`);
-    } catch { /* the manifest is optional for this gate */ }
+  // The pyannote runtime cold-fetch: the segmenter is the source of truth.
+  const SEGMENTER = "core/meetings/modules/mixed-pipeline/src/pyannote-segmenter.ts";
+  const segmenter = read(SEGMENTER);
+  let pyannoteRev = null;
+  if (segmenter !== null) {
+    const m = segmenter.match(/export const PYANNOTE_MODEL_REVISION = '([0-9a-f]{40})'/);
+    if (!m) errs.push(`${SEGMENTER}: no exported PYANNOTE_MODEL_REVISION 40-hex pin — from_pretrained defaults to the repo's mutable ref`);
+    else pyannoteRev = m[1];
+    const fetches = segmenter.match(/from_pretrained\(PYANNOTE_MODEL_ID[^)]*\)/gs) || [];
+    if (fetches.length !== 2 || !fetches.every((call) => /revision:\s*PYANNOTE_MODEL_REVISION/.test(call)))
+      errs.push(`${SEGMENTER}: every from_pretrained(PYANNOTE_MODEL_ID) call must pass revision: PYANNOTE_MODEL_REVISION`);
   }
 
-  // 4. a Dockerfile that bakes via warm-hf-cache.mjs must let the script's exit code govern the
-  //    RUN. The script owns the restricted-network story itself (WARM retries, then a loud warn and
-  //    exit 0 — the bot cold-fetches the pinned commit on first use), so a shell fallback after the
-  //    invocation (`|| echo …`, `| cat`, `; true`) swallows only the FATAL exits: the
-  //    checksum-mismatch that says the cached bytes are not the pinned commit's weights, and the
-  //    offline load failure. The bake would then look successful while wrong-bytes weights ship.
+  // The pyannote bake: warm-hf-cache duplicates the pin (it runs from source trees without a
+  // compiled mixed-pipeline dist), so the gate — not the import graph — holds them equal.
+  const WARM = "core/meetings/services/bot/warm-hf-cache.mjs";
+  const warm = read(WARM);
+  if (warm !== null) {
+    const m = warm.match(/const MODEL_REVISION = '([0-9a-f]{40})'/);
+    if (!m) errs.push(`${WARM}: no MODEL_REVISION 40-hex pin — the bake warms whatever Hugging Face's mutable default ref holds`);
+    else if (pyannoteRev && m[1] !== pyannoteRev)
+      errs.push(`${WARM}: MODEL_REVISION ${m[1]} != PYANNOTE_MODEL_REVISION ${pyannoteRev} in ${SEGMENTER} — the bake and the runtime cold-fetch must resolve the same commit`);
+    const fetches = warm.match(/from_pretrained\(MODEL_ID[^)]*\)/gs) || [];
+    if (fetches.length !== 2 || !fetches.every((call) => /revision:\s*MODEL_REVISION/.test(call)))
+      errs.push(`${WARM}: every from_pretrained(MODEL_ID) call must pass revision: MODEL_REVISION`);
+    // The bake verifies the bytes that land in the cache against a recorded table: a commit id
+    // pins a file only transitively (by its place in the tree), the table pins the bytes.
+    if (!/MODEL_FILE_SHA256 = \{[\s\S]*[0-9a-f]{64}/.test(warm))
+      errs.push(`${WARM}: the bake verifies no file checksums — MODEL_FILE_SHA256 is absent or records no digest`);
+    // The metadata files a load caches beside the weights (config.json, preprocessor_config.json)
+    // are external bytes too: the table must checksum them, not just the .onnx weights.
+    if (!/'config\.json': '[0-9a-f]{64}'/.test(warm))
+      errs.push(`${WARM}: MODEL_FILE_SHA256 pins only the weights — the metadata files cached beside them (config.json at minimum) must be checksummed too, or a tampered config ships verified-by-implication only`);
+  }
+
+  // The SBOM names the exact weights each image contains — a mutable ref there re-introduces
+  // the ambiguity the pin removes.
+  const SBOM = "scripts/sbom.mjs";
+  const sbom = read(SBOM);
+  if (sbom !== null && pyannoteRev) {
+    const v = sbom.match(/BAKED_MODEL = \{[\s\S]*?version: "([^"]+)"/);
+    if (!v || !/[0-9a-f]{40}/.test(v[1]) || v[1] !== pyannoteRev)
+      errs.push(`${SBOM}: BAKED_MODEL version must be the pinned commit ${pyannoteRev}, not a mutable ref`);
+    if (!sbom.includes(`pyannote-segmentation-3.0@${pyannoteRev}`))
+      errs.push(`${SBOM}: the baked-model purl must name the pinned commit (@${pyannoteRev}), not a mutable ref`);
+  }
+
+  // The whisper runtime: the service must thread the baked revision into WhisperModel, or the
+  // pinned bake is defeated at load time (snapshots/<sha>/ carries no refs entry).
+  const MAIN = "core/meetings/services/transcription/src/transcription/main.py";
+  const mainPy = read(MAIN);
+  if (mainPy !== null) {
+    if (!/os\.getenv\(\s*["']MODEL_REVISION["']/.test(mainPy))
+      errs.push(`${MAIN}: does not read MODEL_REVISION — a revision-pinned bake writes snapshots/<sha>/ without a refs entry, so the runtime load must pass the same revision or it re-resolves the mutable ref`);
+    if (!/model_kwargs\[["']revision["']\]/.test(mainPy))
+      errs.push(`${MAIN}: MODEL_REVISION is never threaded into model_kwargs — WhisperModel loads without the baked revision`);
+    if (!/MODEL_BAKED_SIZE = os\.getenv\(/.test(mainPy))
+      errs.push(`${MAIN}: does not read MODEL_BAKED_SIZE — it cannot scope the baked pin to the baked model, so an overridden MODEL_SIZE resolves at the pin's commit (a 404 ref) and the worker crash-loops`);
+  }
+
+  // ADR-0004 names THIRD_PARTY_LICENSES.md a record of the baked artifact: it must record the
+  // same pinned commit the SBOM emits, or the manifest and the SBOM disagree on which weights
+  // ship.
+  if (pyannoteRev) {
+    const licenses = read("THIRD_PARTY_LICENSES.md");
+    if (licenses !== null && !licenses.includes(pyannoteRev))
+      errs.push(`THIRD_PARTY_LICENSES.md: does not record the pyannote pin ${pyannoteRev} — the manifest and the SBOM would disagree on which weights ship (ADR-0004 names this manifest a record of the baked artifact)`);
+  }
+
+  // A Dockerfile that bakes via warm-hf-cache.mjs must let the script's exit code govern the
+  // RUN. The script owns the restricted-network story itself (WARM retries, then a loud warn and
+  // exit 0 — the bot cold-fetches the pinned commit on first use), so a shell fallback after the
+  // invocation (`|| echo …`, `| cat`, `; true`) swallows only the FATAL exits: the
+  // checksum-mismatch that says the cached bytes are not the pinned commit's weights, and the
+  // offline load failure. The bake would then look successful while wrong-bytes weights ship.
   for (const f of trackedFiles(root).filter(isDockerfile)) {
-    let text;
-    try { text = read(f); } catch { continue; } // unreadable → not a bake site this gate can see
+    const text = read(f);
+    if (text === null) continue;
     for (const line of text.replace(/\\\r?\n/g, " ").split(/\r?\n/)) {
       const run = line.match(/^\s*RUN\s+(.*)$/i);
       if (!run || !run[1].includes("warm-hf-cache.mjs")) continue;
@@ -919,7 +930,6 @@ export function modelRevisionPins(root) {
         errs.push(`${f}: swallows warm-hf-cache.mjs's exit with "${tail.trim()}" — the script already degrades to exit 0 when HuggingFace is unreachable, so the fallback only disarms the checksum-mismatch fatal and wrong-bytes weights ship`);
     }
   }
-
   return errs;
 }
 

@@ -32,13 +32,15 @@ WORKER_ID = os.getenv("WORKER_ID", "1")
 MODEL_SIZE = os.getenv("MODEL_SIZE", "large-v3-turbo")
 # The exact commit of the model repo the image bake pinned (set by the build overlay), and the
 # model the pin belongs to (MODEL_BAKED_SIZE). The load must resolve the same revision it baked
-# for THAT model: unset keeps upstream behavior (the repo's default revision), but an image baked
-# at a pinned commit that loads without the pin re-downloads whatever the repo's mutable ref
-# holds that day. The pin is scoped to the baked model because the commit resolves only in that
-# model's repo — an operator overriding MODEL_SIZE with a different model would get a 404 ref
-# (and a crash-looping worker) instead of the model they asked for.
-MODEL_REVISION = os.getenv("MODEL_REVISION")
-MODEL_BAKED_SIZE = os.getenv("MODEL_BAKED_SIZE")
+# for THAT model: a revision-pinned bake writes snapshots/<sha>/ without a refs/<branch> entry,
+# so an image baked at a pinned commit that loads without the pin re-downloads whatever the
+# repo's mutable ref holds that day and fails offline. The pin is scoped to the baked model
+# because the commit resolves only in that model's repo — an operator overriding MODEL_SIZE
+# with a different model would get a 404 ref (and a crash-looping worker) instead of the model
+# they asked for. Unset (or empty, which deploy/lite/Makefile passes to clear the pin for a
+# non-baked model) keeps the plain size-name resolution.
+MODEL_REVISION = os.getenv("MODEL_REVISION", "").strip() or None
+MODEL_BAKED_SIZE = os.getenv("MODEL_BAKED_SIZE", "").strip() or None
 
 # Device detection: Use environment variable or default to cuda for GPU containers
 # CTranslate2 (used by faster-whisper) will automatically detect and use CUDA if available
@@ -358,10 +360,12 @@ async def startup_event():
             "download_root": "/app/models"
         }
 
-        # Load the revision the image baked (see MODEL_REVISION above) — but only for the model it
-        # was pinned for: the commit belongs to that model's repo and does not resolve for any
-        # other MODEL_SIZE, so an overridden model fetches its own default revision instead of
-        # crash-looping on a 404 ref.
+        # Load the revision the image baked (see MODEL_REVISION above) — not whatever the
+        # upstream default ref holds now, and only for the model it was pinned for: the commit
+        # belongs to that model's repo and does not resolve for any other MODEL_SIZE, so an
+        # overridden model fetches its own default revision instead of crash-looping on a 404
+        # ref (deploy/lite/Makefile already clears the pin for Lite overrides; this guards
+        # every other path that sets MODEL_REVISION).
         if MODEL_REVISION and (not MODEL_BAKED_SIZE or MODEL_SIZE == MODEL_BAKED_SIZE):
             model_kwargs["revision"] = MODEL_REVISION
         elif MODEL_REVISION:
