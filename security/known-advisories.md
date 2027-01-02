@@ -141,6 +141,8 @@ it (`vexa-transcription-gpu`) scans clean. Newer CUDA 12 bases exist; moving to 
 ### `mcr.microsoft.com/playwright:v1.66.1-noble`
 
 Base of the bot images and of Lite. 22 findings, expires 2027-02-01: all in `tar` 7.5.22 bundled inside npm.
+Their allow-file suppressions are the `node:22-trixie-slim` section's entries, not a section of their own: both
+images ship npm at the same `/usr/local` path, so one set of entries covers both.
 
 The tag never changes, so the base keeps them. `Dockerfile.env` upgrades the Ubuntu packages and deletes npm, and
 `vexa-bot` and `vexa-meet-join-env` scan clean. Lite upgrades the Ubuntu packages but keeps npm, which it uses while

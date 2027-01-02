@@ -18,7 +18,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Keep in step with packageManager in package.json and the bot Dockerfile (node 22, pnpm 11.7.0).
+  # Keep pnpm in step with packageManager in package.json and the bot Dockerfile (11.7.0). Node is
+  # deliberately NOT in step: the bot image runs the Node 26 its Playwright 1.66.1 base ships, while
+  # CI stays on Node 22, the line the suite is validated on. Move NODE_VERSION to 26 as its own
+  # change once the suite has run there, not silently here.
   NODE_VERSION: "22"
   PNPM_VERSION: "11.7.0"
   # Packages this fork modifies, as pnpm filters. "..." also selects their workspace dependencies.

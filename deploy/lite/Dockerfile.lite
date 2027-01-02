@@ -208,7 +208,7 @@ RUN chmod o+x /root
 
 # Claude Code (the agent worker's model+tooling runtime) — npm global, on PATH for every spawned worker.
 # Pinned with core/agent/worker/Dockerfile: the launch passes --setting-sources (llm/claude_code.py).
-# 2.1.293 declares engines.node >= 22; this stage's Playwright noble base ships Node 22.
+# 2.1.293 declares engines.node >= 22; this stage's Playwright noble base ships Node 26.
 RUN npm install -g @anthropic-ai/claude-code@2.1.293
 # No hook runs in a worker, from any scope: the managed settings file is read whatever
 # --setting-sources says (the launch also passes the same key with --settings). Nor does the CLI
