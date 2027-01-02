@@ -160,6 +160,13 @@ def create_app(
     token_secret: Optional[str] = None,
     # user-stop (DELETE /bots) and live-change (PUT /bots/.../config) redis command publisher
     command_publisher: Optional["object"] = None,
+    # the chat-send route's per-meeting counter (lifecycle.chat_router.ChatRateLimit). None →
+    # the route builds its own over the command bus; a harness passes one with a frozen clock so
+    # every post it makes lands in one fixed window, whatever the wall clock does mid-run.
+    chat_rate_limit: Optional["object"] = None,
+    # the speak route's per-meeting counter (same class, its own limit/window/prefix). None →
+    # the route's own over the command bus.
+    speak_rate_limit: Optional["object"] = None,
     # the caller's role in a meeting's workspace, for the live language change (lifecycle.
     # reconfigure_router.WorkspaceRoles). None → identity's admin-api from ADMIN_API_URL /
     # INTERNAL_API_SECRET, or, without them, a reader that confirms no member's role.
@@ -428,13 +435,13 @@ def create_app(
     #     command bus (lifecycle/chat_router.py) ---
     from .lifecycle.chat_router import build_chat_router
 
-    app.include_router(build_chat_router(meeting_repo, command_publisher))
+    app.include_router(build_chat_router(meeting_repo, command_publisher, rate_limit=chat_rate_limit))
 
     # --- speak: POST/DELETE /bots/{platform}/{native_meeting_id}/speak → acts.v1 `speak` /
     #     `speak_stop` on the same command bus (lifecycle/speak_router.py) ---
     from .lifecycle.speak_router import build_speak_router
 
-    app.include_router(build_speak_router(meeting_repo, command_publisher))
+    app.include_router(build_speak_router(meeting_repo, command_publisher, rate_limit=speak_rate_limit))
 
     # Resolve the shared recording storage before mounting the collector: completed-meeting erasure
     # uses this same port to delete objects before its transcript/JSONB finalization.
