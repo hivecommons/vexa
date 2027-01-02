@@ -215,7 +215,16 @@ RUN chmod o+x /root
 # Claude Code (the agent worker's model+tooling runtime) — npm global, on PATH for every spawned worker.
 # Pinned with core/agent/worker/Dockerfile: the launch passes --setting-sources (llm/claude_code.py).
 # 2.1.293 declares engines.node >= 22; this stage's Playwright noble base ships Node 26.
-RUN npm install -g @anthropic-ai/claude-code@2.1.293
+# npm is here only for that install and leaves with it, exactly as the agent-worker image removes
+# it after the same install: the dependencies npm bundles (tar, cross-spawn, ...) carry advisories
+# no npm release has cleared, and nothing in the running container calls npm — every service runs
+# under its venv, the bot under node, the worker's harness under the claude CLI. The tarball Node
+# keeps its globals under /usr/local — the /usr/lib and /usr/bin paths are NodeSource's and remove
+# nothing from this base — but both layouts go so a future base that installs Node as a distro
+# package stays covered too (the join env's convention).
+RUN npm install -g @anthropic-ai/claude-code@2.1.293 \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+      /usr/lib/node_modules/npm /usr/bin/npm /usr/bin/npx /root/.npm
 # No hook runs in a worker, from any scope: the managed settings file is read whatever
 # --setting-sources says (the launch also passes the same key with --settings). Nor does the CLI
 # call its vendor for anything but the model (telemetry, error reports, update checks): a worker
